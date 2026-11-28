@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass iPhone Bridge</title>
+<style>
+  :root { --bg: #050607; --fg: #e8ecef; --muted: #8b959c; --line: #20262b; --accent: #5A96FF; color-scheme: dark; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: 1fr auto; }
+  #wrap { display: grid; place-items: center; min-height: 0; padding: 16px; }
+  #out { max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; outline: 1px solid var(--line); }
+  #bar { display: flex; gap: 12px; align-items: center; padding: 10px 16px 14px; border-top: 1px solid var(--line); }
+  #bar button { font: inherit; color: var(--fg); background: #11161a; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; }
+  #scrub { flex: 1; accent-color: var(--accent); }
+  #time { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 7ch; }
+  body.capture #bar { display: none; } body.capture #wrap { padding: 0; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="out" width="1920" height="1080"></canvas></div>
+<div id="bar"><button id="play" type="button">Play</button><input id="scrub" type="range" min="0" max="239" value="0" aria-label="Frame"><span id="time">0.00 s</span></div>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+  const params = new URLSearchParams(location.search);
+  const log = m => { console.log(m); if (params.has('capture')) fetch('/log', { method: 'POST', body: String(m) }); };
+  let P; try { P = await import('./iphone.js'); } catch (e) { log('IMPORT ERROR ' + e.stack); throw e; }
+  const out = document.getElementById('out'), ctx = out.getContext('2d');
+  if (params.has('capture')) {
+    document.body.classList.add('capture');
+    log('GPU: ' + P.gpuInfo());
+    const list = params.get('list') ? params.get('list').split(',').map(Number) : Array.from({ length: P.FRAMES }, (_, i) => i);
+    for (const f of list) {
+      P.composite(ctx, f);
+      await fetch(`/frame?mode=clean&n=${f}`, { method: 'POST', body: await new Promise(r => out.toBlob(r, 'image/png')) });
+    }
+    await fetch('/report', { method: 'POST', body: JSON.stringify(P.report(), null, 2) });
+    await fetch('/done', { method: 'POST' });
+  } else {
+    const scrub = document.getElementById('scrub'), time = document.getElementById('time'), play = document.getElementById('play');
+    const draw = f => { P.composite(ctx, f); time.textContent = (f / 60).toFixed(2) + ' s'; };
+    draw(0); scrub.oninput = () => draw(+scrub.value);
+    let on = false, t0 = 0;
+    play.onclick = () => { on = !on; play.textContent = on ? 'Pause' : 'Play'; t0 = performance.now(); requestAnimationFrame(tick); };
+    function tick(now) { if (!on) return; const f = Math.min(239, Math.floor((now - t0) / 1000 * 60)); scrub.value = f; draw(f); if (f < 239) requestAnimationFrame(tick); else { on = false; play.textContent = 'Play'; } }
+  }
+</script>
+</body>
+</html>

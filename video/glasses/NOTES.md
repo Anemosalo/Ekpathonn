@@ -79,3 +79,21 @@ node video/glasses/render/render.mjs serve                # scrub the scene at h
 ```
 
 Needs Node 18+, Google Chrome and Xcode's `swiftc`. No npm packages. Three.js r160 loads from jsDelivr.
+
+# Act 2b: iPhone 12 Pro bridge (`iphone_bridge_clean.mp4`)
+
+**4.000 s, 240 frames**, 1920×1080, 60 fps, H.264 High, BT.709, no audio, no captions. An unbranded iPhone 12 Pro back (graphite band, matte glass back, glossy bump; three lenses, flash, LiDAR bottom right of the bump, mic hole). No logo, no text. Same ground, key, rim and contact shadow as Act 2. Source: `scene/iphone.js`; render with `PAGE=iphone.html node video/glasses/render/render.mjs`.
+
+| t (s) | Frames | Camera |
+|---|---|---|
+| 0.00–0.30 | 0–17 | LiDAR face-on and centred, still pushing in at Act 2's end speed (log-distance −0.354 /s), then easing into the pull back |
+| 0.30–1.80 | 18–107 | `power2.inOut` pull back to three-quarter: the bump, then the top half of the back |
+| 1.80–2.80 | 108–167 | Hold with a slow drift (caption window) |
+| 2.80–3.85 | 168–230 | `power3.in` push into the LiDAR, squaring up to face-on by 3.55 s |
+| 3.85–3.90 | 231–233 | The LiDAR's black glass covers the frame |
+| **3.90–4.00** | **234–239** | **Pure black `#000000`** (measured: every pixel 0) |
+
+**For the edit:**
+- **Frame 0:** LiDAR centre at **(960, 540)**. The ring's outer diameter is **59.9%** of frame height. Measured by brightness on row 540, the bright ring spans 57.8%; the same measure gives 59% on Act 2's frame 1199.
+- **Bump fully visible:** from **frame 79 (1.317 s)**, all four corners in frame.
+- **Fully black:** from **frame 234 (3.900 s)**.

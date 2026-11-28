@@ -28,6 +28,7 @@ const serveOnly = args[0] === 'serve';
 const PAGE = process.env.PAGE || 'index.html';
 const CFG = {
   'index.html': { last: 1199, sub: '', outputs: [['clean', 'glasses_20s_clean.mp4', '40000000'], ['preview', 'glasses_20s_preview.mp4', '26000000']] },
+  'iphone.html': { last: 239, sub: '', outputs: [['clean', 'iphone_bridge_clean.mp4', '40000000']] },
   'explode.html': { last: 599, sub: 'explode', outputs: [['clean', 'explode_loop_10s_clean.mp4', '40000000'], ['labels', 'explode_loop_10s_labels.mp4', '30000000']] },
 }[PAGE];
 const states = args[0] === 'states' ? args[1] : null;   // explode page: named stills, e.g. "states assembled,exploded"
@@ -51,6 +52,8 @@ const server = http.createServer((req, res) => {
         fs.writeFileSync(path.join(dir, `f${String(n).padStart(5, '0')}.png`), body);
       } else if (url.pathname === '/log') {
         console.log('[page]', body.toString());
+      } else if (url.pathname === '/report') {
+        fs.writeFileSync(path.join(outDir, 'iphone_bridge.json'), body);
       } else if (url.pathname === '/captions') {
         fs.writeFileSync(path.join(outDir, 'captions.json'), body);
       } else if (url.pathname === '/done') {

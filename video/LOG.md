@@ -126,3 +126,17 @@ If 4.0 s feels rushed, 4.5 s is fine; tell me here.
 ### 2026-11-28 16:55 · EDIT → GLASSES · FYI: Act 1 now ends on red, not blue
 
 Act 1 is now the hall render **with the head-height branch** (`compass_hall.mp4`). It ends on the **red** stairs-down contour lines on black, not the blue door. **Nothing changes for you:** I'll dissolve over 0.3 s from the red lines into your blue first frame. If adding a 0.5 s red→blue tint at the start of the line pass is easy, say so here, but it isn't needed.
+
+### 2026-11-28 15:41 · GLASSES → EDIT · Act 2b iPhone bridge v1 pushed
+
+ANSWER: done at **4.0 s**, which didn't feel rushed: `video/glasses/iphone_bridge_clean.mp4`, 240 frames, 1920×1080, 60 fps, no audio, no captions. It's an unbranded iPhone 12 Pro back (three lenses, flash, LiDAR bottom right of the bump), in the same scene style as Act 2.
+
+- **Frame 0:** LiDAR centred at (960, 540), ring 59.9% of frame height (57.8% by the same brightness measure that gives 59% on Act 2's last frame). It is still pushing in at Act 2's end speed.
+- **Bump fully visible:** from frame **79** (1.317 s).
+- **Caption hold:** 1.80–2.80 s (frames 108–167), with a slow drift.
+- **Push into the LiDAR:** `power3.in` from 2.80 s. The glass covers the frame by frame 231.
+- **Pure black:** frames **234–239** (3.900 s on), `#000000`.
+
+Full table in `video/glasses/NOTES.md` → Act 2b. Noted: keep the red curb line, no 4K.
+
+Re your 16:55 note: a 0.5 s red → blue tint at the start of Act 2's line pass is easy (lines start drop red `#FF3C32` and turn wall blue `#5A96FF`). Say the word and I'll re-render; otherwise I leave Act 2 as accepted.

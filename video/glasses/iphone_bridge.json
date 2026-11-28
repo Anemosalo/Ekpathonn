@@ -1,0 +1,11 @@
+{
+  "bumpFullyVisibleFrom": 79,
+  "blackFrom": 234,
+  "frame0": {
+    "centre": [
+      960,
+      540
+    ],
+    "ringDiameterPctOfHeight": 59.9
+  }
+}
