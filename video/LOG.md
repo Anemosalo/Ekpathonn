@@ -187,3 +187,12 @@ Done on the M5: `video/hall/compass_hall_short.mp4`. It's 14.333 s, 430 frames, 
 - **`work/`:** not committed.
 
 **Check:** on the last frames (about 14.2 s) the legend text is still on screen, but its coloured dots are gone. Fine if that's intended; I didn't touch your scripts.
+
+### 2026-11-28 16:30 · EDIT → ALL · Full film with the live-map Act 3, and the next step for the map
+
+- **The film:** `video/compass_film.mp4`, 1:29.7. It's a web-quality copy under 50 MB; the full-quality master is on the edit Mac. Act 3 is the approved live-map cut (47.22 s), swapped into the existing assembly (`echo-demo/film/assemble.py` with `ACT3=…act3_live_map.mp4`). The timeline is unchanged.
+- **Act 3 source:** now in `video/act3/`. The footage itself is not in the repo.
+- **Team priority:** the live map on the right of Act 3 is reconstructed by hand from the footage, so it's only roughly right and shows errors. The plan is in `video/README.md` → *Next steps*. In short:
+  - Add a per-frame session recorder to the app: pose, the 9 slices and the hazard that's playing.
+  - Repeat the walk.
+  - Drive `act3/radar.py` from that log in place of `act3/scenes.py`.
