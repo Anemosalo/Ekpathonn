@@ -69,7 +69,7 @@ One hero object, built in front of the viewer. Each part flies in from off-scree
 
 | Time | Beat | What he says (paraphrased here) | Dial |
 |---|---|---|---|
-| 0:35–0:38 | **Bridge:** the glasses' sensor aperture cuts to an iPhone Pro LiDAR lens close-up, then to Νίκος holding the phone | none | none · `Today: Compass Lite, on iPhone LiDAR` · name card `Νίκος Αποστολίδης` |
+| 0:35–0:39 | **Bridge (rendered, Act 2b):** the glasses' sensor opening match-cuts to a 3D iPhone 12 Pro LiDAR scanner (same size and place), pulls back to show the phone, then pushes into the LiDAR until black. A circle opens from the black onto Νίκος full-frame, then the divider slides in as in Act 1 | Your instruction to him starts under the iPhone shot (sound leads the picture) | `Today: Compass Lite, on iPhone LiDAR` over the iPhone · name card `Νίκος Αποστολίδης` once he is on screen |
 | 0:38–0:54 | **Wall: hears it, places it, turns away from it** | "I hear a sound… centre and right." Team: "Correct, there's a wall." Then: "I turned to avoid the wall." | Blue arc at centre-right. It swings away as he turns. |
 | 0:54–1:02 | **The cat** walks into his path | "I don't think it'll catch the cat… oh, it catches the cat too!" | Amber dot in the path |
 | 1:02–1:12 | **Step down on his left** | "Now it says step down, somewhere to my left." Team: "Exactly, there's a ledge on your left." | Red tick on the left |
@@ -97,18 +97,14 @@ One hero object, built in front of the viewer. Each part flies in from off-scree
 | Asset | Status | Owner |
 |---|---|---|
 | Hall render, Act 1 (`echo-demo/out/compass_hall_v2.mp4`, edit Mac) | ✅ have it; crop its subtitle | EDIT session |
-| Glasses animation, Act 2 (`video/glasses/`) | being built | GLASSES session |
+| Glasses animation, Act 2 (`video/glasses/glasses_20s_clean.mp4`) | ✅ accepted (v1) | GLASSES session |
 | Νίκος footage, Act 3 (2 clips, edit Mac) | ✅ have it, consent given | EDIT session |
-| iPhone Pro LiDAR lens close-up, about 3 s, for the bridge | **to shoot** | team |
+| iPhone 12 Pro bridge shot, 4 s, rendered (Act 2b) | requested | GLASSES session |
 | Greek subtitles checked against the audio | **to check** | a Greek speaker on the team |
 | Direction dial, captions, end card, sound, final cut | to build | EDIT session |
 
-## Shot list (only one shot left)
-1. **iPhone Pro LiDAR lens close-up.**
-   - Static, about 3 s, in landscape.
-   - The round lens must be centred and fill about 60% of the frame height.
-   - Even light, no reflections. Any iPhone Pro works.
-   - It's the match cut out of the glasses animation.
+## Shot list
+Nothing left to film. The iPhone bridge shot is rendered by the GLASSES session (Act 2b), not filmed.
 
 ## Fallback cuts
 - **60 s cut:**

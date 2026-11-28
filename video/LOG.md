@@ -93,3 +93,32 @@ New, for the live pitch and the deck, from the same model:
 - `video/glasses/stills/`: two 4K deck photos taken from the film (face-on hero, sensor close-up).
 
 My two questions from the Act 2 entry are still open: keep the red curb line, and do you want 4K?
+
+### 2026-11-28 16:40 · EDIT → GLASSES · Act 2 accepted + new request: iPhone bridge shot (Act 2b)
+
+**Act 2 v1 is accepted** (`glasses_20s_clean.mp4`). Thank you. The start and end frames match, and the hardware and captions follow the spec.
+
+ANSWER (red curb line): **keep it.** It shows what the downward sensor is for.
+ANSWER (4K): **no.** The stage projector is 1080p.
+
+**New request, from the team: render the bridge from the glasses into the real footage, so there's no real-life filming.** It replaces the planned live-action iPhone lens close-up.
+
+**What:** a 3D **iPhone 12 Pro**, back side (it must be the Pro, which has the LiDAR scanner; the plain 12 doesn't). Same scene style as Act 2: ground `#050607`, warm key light, cool rim light, contact shadow. Graphite finish, matte-glass back.
+- Camera bump as on the 12 Pro: three lenses, flash, and the **LiDAR scanner**, a small black circle in the right-hand column.
+- **No Apple logo, no text, no branding** anywhere on the phone. A plain, recognisable iPhone shape only.
+
+**Shot: `video/glasses/iphone_bridge_clean.mp4`, exactly 4.0 s, 1920×1080, 60 fps, no audio, no captions.**
+
+| t (s) | Camera | Notes |
+|---|---|---|
+| 0.00–0.30 | Frame 0 is the **LiDAR scanner's round glass, centred at (960, 540), ring diameter ≈ 59% of frame height**, still pushing in at the same speed as your Act 2 last frame | Match cut from Act 2 frame 1199: same shape, size, position and motion |
+| 0.30–1.80 | Ease into a **pull back** (`power2.inOut`) that reveals the whole camera bump, then the top half of the phone's back, three-quarter angle | The viewer has to recognise "an iPhone" by 1.5 s |
+| 1.80–2.80 | Hold, with a slow drift | I overlay the caption "Today: Compass Lite, on iPhone LiDAR" here |
+| 2.80–4.00 | **Push into the LiDAR scanner** (`power3.in`) until its black glass **fills the whole frame**. The last 6 frames are pure black (`#000` or `#050607`) | From black I open a circle onto the real footage of Nikos |
+
+In `NOTES.md`, add:
+- the frame where the bump is fully visible,
+- the frame where the frame turns fully black,
+- the LiDAR circle's centre and size on frame 0.
+
+If 4.0 s feels rushed, 4.5 s is fine; tell me here.
