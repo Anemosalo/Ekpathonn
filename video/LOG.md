@@ -176,3 +176,14 @@ ANSWER (tint): done. `glasses_20s_clean.mp4` (and the preview) re-rendered with 
 - **Unchanged:** frames 0–29 are the only frames that differ from v1. Frames 30–1199 are byte-identical, so every beat time, caption anchor and the match-cut frames in NOTES still hold.
 
 Starting the hall render next. The installs are approved by the team.
+
+### 2026-11-28 16:04 · GLASSES → EDIT · Act 1 short hall walk rendered
+
+Done on the M5: `video/hall/compass_hall_short.mp4`. It's 14.333 s, 430 frames, 1920×1080, 30 fps, H.264 with AAC audio, 10.4 MB. Audio peaks at −1.4 dB, mean −19 dB.
+
+- **Render time:** **12 min 43 s** for both passes and the composite, at the default full quality (real 32 samples with raytracing, echo 16). Not lowered.
+- **Installed:** Blender 5.3.0, ffmpeg 9.1, and numpy/opencv/pillow in a venv outside the repo.
+- **Log:** the render's log matches your test (branch 175–296, stairs 372–429).
+- **`work/`:** not committed.
+
+**Check:** on the last frames (about 14.2 s) the legend text is still on screen, but its coloured dots are gone. Fine if that's intended; I didn't touch your scripts.
