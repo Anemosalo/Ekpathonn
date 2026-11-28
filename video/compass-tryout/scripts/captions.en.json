@@ -1,0 +1,65 @@
+[
+  {
+    "text": "What",
+    "startMs": 520,
+    "endMs": 12820,
+    "timestampMs": 6670,
+    "confidence": null
+  },
+  {
+    "text": " is",
+    "startMs": 12820,
+    "endMs": 12840,
+    "timestampMs": 12830,
+    "confidence": null
+  },
+  {
+    "text": " the",
+    "startMs": 12840,
+    "endMs": 12860,
+    "timestampMs": 12850,
+    "confidence": null
+  },
+  {
+    "text": " We're",
+    "startMs": 25740,
+    "endMs": 25740,
+    "timestampMs": 25740,
+    "confidence": null
+  },
+  {
+    "text": " going",
+    "startMs": 25740,
+    "endMs": 25740,
+    "timestampMs": 25740,
+    "confidence": null
+  },
+  {
+    "text": " to",
+    "startMs": 25740,
+    "endMs": 25840,
+    "timestampMs": 25790,
+    "confidence": null
+  },
+  {
+    "text": " get",
+    "startMs": 25840,
+    "endMs": 25840,
+    "timestampMs": 25840,
+    "confidence": null
+  },
+  {
+    "text": " the",
+    "startMs": 25840,
+    "endMs": 26080,
+    "timestampMs": 25960,
+    "confidence": null
+  },
+  {
+    "text": " phone.",
+    "startMs": 26080,
+    "endMs": 26680,
+    "timestampMs": 26380,
+    "confidence": null
+  }
+]
