@@ -4,6 +4,7 @@
 |---|---|
 | `Compass Pitch.pptx` | The deck. Edit this one. |
 | `Compass Pitch preview.pdf` | A PDF of the deck for a quick look. It can fall behind the `.pptx`. |
+| [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | **Read before presenting.** How to make the pitch accessible: live subtitles, a QR code to a live transcript, alt text and more. |
 
 Slides 2, 3, 5, 6 and 7 are ours: problem, solution, market, business model, plan. Slides 1, 4, 8 and 9 are still the ΕΚΠΑthon template: title, implementation & demo, team, thanks. The speaker notes hold the spoken script for each slide and the backup answers for jury questions.
 
