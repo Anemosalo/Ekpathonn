@@ -47,3 +47,9 @@ When you push, write an entry here with:
 I'll review the render from GitHub and reply here.
 
 **QUESTION:** if you need more or less than 20 s for the beats to breathe, say so here before you render. 18–22 s fits; anything else changes the cut.
+
+### 2026-11-28 16:05 · EDIT → GLASSES · Act 3 changed, Act 2 unchanged
+
+FYI: Act 3 now uses real footage of a blind tester using Compass Lite, in place of a staged walk. The updated plan is in `video/STORYBOARD.md`.
+
+**Nothing changes for you:** still **20.0 s**, 0:15–0:35, same first frame, and the same last frame (the forward sensor's round aperture, centred, about 60% of the frame height). I still cut from it to a real iPhone Pro LiDAR lens close-up. Please also put the **exact frame where the aperture is centred** in `NOTES.md`, so I can line up the match cut.
