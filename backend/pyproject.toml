@@ -1,0 +1,12 @@
+[project]
+name = "compass-backend"
+version = "0.2.0"
+description = "Lightweight vision context & AI backend for Compass"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "google-genai>=1.0.0",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.1",
+]

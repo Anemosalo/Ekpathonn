@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass Sound Lab</title>
+<style>
+:root {
+  --bg: #f5f4f0; --panel: #ffffff; --ink: #1c1c1e; --muted: #5d6066; --line: #dddad3;
+  --accent: #1f4fd1; --accent-ink: #ffffff; --sel: #eef2fd;
+  --drop: #c4302b; --wall: #5a46c2; --object: #08795a;
+  --map: #fbfaf7; --ring: #e2dfd8; --fov: rgba(31, 79, 209, .07);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121214; --panel: #1c1c20; --ink: #ececf0; --muted: #a4a6ad; --line: #33333a;
+    --accent: #8fb1ff; --accent-ink: #0b1430; --sel: #222a3d;
+    --drop: #ff7a70; --wall: #b6a8ff; --object: #4fd6a8;
+    --map: #17171a; --ring: #2c2c33; --fov: rgba(143, 177, 255, .09);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121214; --panel: #1c1c20; --ink: #ececf0; --muted: #a4a6ad; --line: #33333a;
+  --accent: #8fb1ff; --accent-ink: #0b1430; --sel: #222a3d;
+  --drop: #ff7a70; --wall: #b6a8ff; --object: #4fd6a8;
+  --map: #17171a; --ring: #2c2c33; --fov: rgba(143, 177, 255, .09);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.sub { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 16px; padding: 16px; max-width: 1200px; margin: 0 auto; }
+@media (max-width: 880px) { main { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.stack > * + * { margin-top: 12px; }
+canvas { width: 100%; max-width: 680px; aspect-ratio: 1; display: block; margin: 0 auto; background: var(--map); border-radius: 8px; touch-action: none; cursor: crosshair; }
+button, select, input[type=number] { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+button { cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.types { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.types legend { float: left; margin-right: 6px; font-size: 14px; color: var(--muted); }
+.types label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 14px; }
+.types input { margin: 0; }
+.types label:has(input:checked) { border-color: var(--accent); background: var(--sel); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.live { font-size: 13px; min-height: 2.9em; margin: 0; font-variant-numeric: tabular-nums; }
+kbd { font: 12px ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; flex: none; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+th { color: var(--muted); font-weight: 500; }
+tr.sel td { background: var(--sel); }
+td input[type=number] { width: 72px; padding: 4px 6px; }
+td select { padding: 4px 6px; }
+td .cell { display: flex; align-items: center; }
+details { border-top: 1px solid var(--line); padding-top: 10px; }
+summary { cursor: pointer; font-weight: 600; }
+details > .stack { margin-top: 10px; }
+fieldset.tone { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 10px 0 0; }
+fieldset.tone legend { font-weight: 600; font-size: 14px; padding: 0 4px; }
+.field { display: grid; grid-template-columns: 120px minmax(0, 1fr) 56px; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+.field input[type=range] { width: 100%; margin: 0; }
+.field output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+textarea { width: 100%; height: 200px; font: 12px/1.4 ui-monospace, Consolas, monospace; background: var(--map); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+.volume { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.big { font-size: 22px; font-weight: 600; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Compass Sound Lab</h1>
+    <p class="sub">Hear the sound language in 3D. Use earbuds or headphones: speakers can't do it.</p>
+  </div>
+  <div class="row">
+    <label class="volume">Volume <input type="range" id="master" min="0" max="1" step="0.01"></label>
+    <button type="button" id="power" class="primary" aria-pressed="false">Start sound</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel stack" aria-label="Map">
+    <div class="row" style="justify-content: space-between">
+      <fieldset class="types" id="placeType">
+        <legend>Add</legend>
+      </fieldset>
+      <label class="row" style="gap:6px">Scene
+        <select id="preset">
+          <option value="room">Room</option>
+          <option value="hallway">Hallway</option>
+          <option value="stairs">Top of stairs</option>
+          <option value="empty">Empty</option>
+        </select>
+      </label>
+    </div>
+    <canvas id="map" tabindex="0" aria-label="Map seen from above. You are in the middle, facing up. Arrow keys walk and turn."></canvas>
+    <p class="live" id="live"></p>
+    <p class="hint">
+      Click the map to add a hazard, drag to move it, <kbd>Delete</kbd> removes the selected one.
+      <kbd>↑</kbd><kbd>↓</kbd> walk, <kbd>←</kbd><kbd>→</kbd> turn (or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>).
+      The top of the map is always where you face. Turning while you listen helps tell front from back, as AirPods head tracking will.
+    </p>
+    <label class="row hint" style="gap:6px"><input type="checkbox" id="quiet" checked> Quiet filter: silent until something needs attention. Walk towards a hazard (<kbd>↑</kbd>) to hear it.</label>
+    <label class="row hint" style="gap:6px"><input type="checkbox" id="fovOnly"> Only what a chest-mounted iPhone sees (about ±30°, the blue wedge). Hazards that leave it are remembered for 4 s within 2.5 m.</label>
+  </section>
+
+  <section class="panel stack">
+    <div>
+      <h2>Hazards</h2>
+      <table id="hazards">
+        <thead><tr><th scope="col">Type</th><th scope="col">Angle °</th><th scope="col">Distance m</th><th scope="col"><span class="visually-hidden" style="position:absolute;left:-9999px">Remove</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="hint" style="margin-top:6px">Angle: 0 is ahead, minus is left, plus is right.</p>
+    </div>
+
+    <details open id="testBox">
+      <summary>Eyes-closed test</summary>
+      <div class="stack">
+        <p class="hint">Plays 10 sounds, one at a time, from random directions 2 m away. Close your eyes, listen, point. A helper clicks the map where you point (or click yourself after opening your eyes). The scene is muted during the test.</p>
+        <div class="row">
+          <button type="button" id="testStart" class="primary">Start test</button>
+          <button type="button" id="testStop" hidden>Stop test</button>
+        </div>
+        <p id="testStatus" aria-live="polite"></p>
+        <div id="testResults"></div>
+      </div>
+    </details>
+
+    <details id="tuneBox">
+      <summary>Sound tuning</summary>
+      <div class="stack">
+        <p class="hint">Changes play at once. Wall and object are soft continuous fields: as a hazard gets closer it gets louder and brighter and starts to swell; inside the touch zone it turns into soft taps. Drop is a falling note that repeats faster when near. Harmonics and noise give the sound texture, because a pure tone is hard to place.</p>
+        <div id="tuning"></div>
+        <div class="row"><button type="button" id="resetTune">Reset to defaults</button></div>
+      </div>
+    </details>
+
+    <details id="exportBox">
+      <summary>Export to Swift</summary>
+      <div class="stack">
+        <p class="hint">The iOS app reads the same numbers from <code>ios/Compass/SoundConfig.swift</code>. Copy this over that file and rebuild.</p>
+        <div class="row">
+          <button type="button" id="copySwift">Copy as Swift</button>
+          <button type="button" id="downloadSwift">Download file</button>
+        </div>
+        <textarea id="swiftOut" readonly aria-label="SoundConfig.swift source"></textarea>
+      </div>
+    </details>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+// ---------- Settings ----------
+const TYPES = ['drop', 'wall', 'object'];
+const LABEL = { drop: 'Drop', wall: 'Wall', object: 'Object' };
+// Drop always pulses (a falling note); wall and object are continuous "sound fields".
+const PULSED = { drop: true, wall: false, object: false };
+const DEFAULTS = {
+  global: { nearDistance: 0.4, farDistance: 2.6, loudnessAtFar: 0.08, loudnessCurve: 1.8, brightnessCurve: 1.3,
+            breathSlowHz: 0.4, breathFastHz: 1.1, breathDepth: 0.35,
+            touchDistance: 0.7, touchSlowHz: 2.5, touchFastHz: 5, touchDepth: 0.75,
+            dropSlowHz: 1.8, dropFastHz: 4.5, fadeInSeconds: 0.22, fadeOutSeconds: 0.35, maxVoices: 1, master: 0.7 },
+  drop:   { frequency: 880, h1: 1, h2: 0.45, h3: 0.25, h4: 0.1,  chordRatio: 0,   chordMix: 0,    noise: 0.04, cutoffFar: 3500, cutoffNear: 5000, gain: 0.75, noteMs: 150, glide: 0.4 },
+  wall:   { frequency: 110, h1: 1, h2: 0.7,  h3: 0.45, h4: 0.25, chordRatio: 2,   chordMix: 0.45, noise: 0.05, cutoffFar: 550,  cutoffNear: 2200, gain: 0.85, noteMs: 0,   glide: 1 },
+  object: { frequency: 110, h1: 1, h2: 0.7,  h3: 0.45, h4: 0.25, chordRatio: 2,   chordMix: 0.45, noise: 0.05, cutoffFar: 550,  cutoffNear: 2200, gain: 0.85, noteMs: 0,   glide: 1 }
+};
+const TONE_FIELDS = [
+  ['frequency', 'Pitch (Hz)', 40, 2000, 1],
+  ['h1', 'Harmonic 1', 0, 1, 0.01], ['h2', 'Harmonic 2', 0, 1, 0.01],
+  ['h3', 'Harmonic 3', 0, 1, 0.01], ['h4', 'Harmonic 4', 0, 1, 0.01],
+  ['chordRatio', 'Second note × (0 = none)', 0, 2.5, 0.01],
+  ['chordMix', 'Second note level', 0, 1, 0.01],
+  ['noise', 'Noise (wind)', 0, 1, 0.01],
+  ['cutoffFar', 'Brightness far (Hz)', 100, 8000, 10],
+  ['cutoffNear', 'Brightness near (Hz)', 200, 12000, 10],
+  ['gain', 'Volume', 0, 1.5, 0.01],
+  ['noteMs', 'Note (ms)', 20, 400, 1, 'pulsed'],
+  ['glide', 'Glide (end ÷ start pitch)', 0.2, 1.5, 0.01, 'pulsed']
+];
+const GLOBAL_FIELDS = [
+  ['nearDistance', 'Near (m)', 0.1, 1.5, 0.05],
+  ['farDistance', 'Far, silent beyond (m)', 1.5, 6, 0.1],
+  ['loudnessAtFar', 'Loudness far', 0, 1, 0.01],
+  ['loudnessCurve', 'Loudness curve', 0.3, 3, 0.05],
+  ['brightnessCurve', 'Brightness curve', 0.3, 3, 0.05],
+  ['breathSlowHz', 'Swell far (Hz)', 0.05, 2, 0.01],
+  ['breathFastHz', 'Swell near (Hz)', 0.05, 3, 0.01],
+  ['breathDepth', 'Swell depth', 0, 1, 0.01],
+  ['touchDistance', 'Touch zone (m)', 0.3, 1.5, 0.05],
+  ['touchSlowHz', 'Taps at zone edge (Hz)', 0.5, 8, 0.1],
+  ['touchFastHz', 'Taps when touching (Hz)', 0.5, 12, 0.1],
+  ['touchDepth', 'Tap depth', 0, 1, 0.01],
+  ['dropSlowHz', 'Drop notes far (Hz)', 0.5, 8, 0.1],
+  ['dropFastHz', 'Drop notes near (Hz)', 0.5, 12, 0.1],
+  ['fadeInSeconds', 'Fade in (s)', 0.02, 1, 0.01],
+  ['fadeOutSeconds', 'Fade out (s)', 0.1, 3, 0.05],
+  ['maxVoices', 'Sounds at once', 1, 6, 1]
+];
+const KEY = 'compass-sound-lab-v2';
+const clone = o => JSON.parse(JSON.stringify(o));
+function loadCfg() {
+  const c = clone(DEFAULTS);
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s) for (const g of Object.keys(c)) if (s[g]) for (const f of Object.keys(c[g])) if (typeof s[g][f] === 'number') c[g][f] = s[g][f];
+  } catch (e) { /* storage unavailable: use defaults */ }
+  return c;
+}
+function saveCfg() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } }
+let cfg = loadCfg();
+
+// ---------- Maths (keep in step with SoundConfig.swift) ----------
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const wrap = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const deg = r => r * 180 / Math.PI;
+const rad = d => d * Math.PI / 180;
+function distanceFraction(d) { const g = cfg.global; return clamp((d - g.nearDistance) / (g.farDistance - g.nearDistance), 0, 1); }
+function closeness(d) { return 1 - distanceFraction(d); }
+// Same as SoundConfig.params in the app: what one voice plays for a hazard of this type at this distance.
+function voiceParams(type, d, presence) {
+  const g = cfg.global, s = cfg[type], c = closeness(d);
+  const loud = g.loudnessAtFar + (1 - g.loudnessAtFar) * Math.pow(c, g.loudnessCurve);
+  const cutoff = s.cutoffFar * Math.pow(s.cutoffNear / s.cutoffFar, Math.pow(c, g.brightnessCurve));
+  if (PULSED[type]) {
+    return { gain: s.gain * loud * presence, cutoff, breathHz: g.breathSlowHz, breathDepth: 0,
+             pulseHz: g.dropSlowHz + (g.dropFastHz - g.dropSlowHz) * c, pulseDepth: 1 };
+  }
+  const touch = clamp((g.touchDistance - d) / (g.touchDistance - g.nearDistance), 0, 1);
+  return { gain: s.gain * loud * presence, cutoff,
+           breathHz: g.breathSlowHz + (g.breathFastHz - g.breathSlowHz) * c, breathDepth: g.breathDepth * c,
+           pulseHz: g.touchSlowHz + (g.touchFastHz - g.touchSlowHz) * touch, pulseDepth: g.touchDepth * touch };
+}
+function fmtAngle(a) {
+  const d = Math.round(deg(a));
+  if (Math.abs(d) < 3) return 'ahead';
+  if (Math.abs(d) > 177) return 'behind';
+  return Math.abs(d) + '° ' + (d > 0 ? 'right' : 'left');
+}
+
+// ---------- World ----------
+// World: metres, x = east, y = north. Heading h: 0 = north, positive = turned right.
+const state = { ux: 0, uy: 0, h: 0, hazards: [], sel: null, placeType: 'object', fovOnly: false, running: false, test: null };
+let nextId = 1;
+function rel(o) { const dx = o.x - state.ux, dy = o.y - state.uy; return { d: Math.hypot(dx, dy), a: wrap(Math.atan2(dx, dy) - state.h) }; }
+function worldFromRel(a, d) { const A = state.h + a; return { x: state.ux + Math.sin(A) * d, y: state.uy + Math.cos(A) * d }; }
+function addHazard(type, a, d) { const w = worldFromRel(a, d); const h = { id: nextId++, type, x: w.x, y: w.y, nextTime: 0, pulses: [] }; state.hazards.push(h); return h; }
+function deleteHazard(h) { if (!h) return; releaseVoice(h); state.hazards = state.hazards.filter(x => x !== h); if (state.sel === h) state.sel = null; renderList(); }
+
+const PRESETS = {
+  room:    [['object', 45, 2], ['object', -80, 1.5], ['wall', 0, 3.5], ['drop', -35, 2.8]],
+  hallway: [['wall', -90, 0.9], ['wall', 90, 0.9], ['object', 0, 3]],
+  stairs:  [['drop', 0, 1.8], ['wall', 90, 1.2]],
+  empty:   []
+};
+function loadPreset(name) {
+  for (const h of state.hazards) releaseVoice(h);
+  state.hazards = []; state.sel = null; state.ux = 0; state.uy = 0; state.h = 0;
+  for (const [t, a, d] of PRESETS[name] || []) addHazard(t, rad(a), d);
+  attentionReset();
+  renderList();
+}
+
+// ---------- Quiet filter (keep in step with AttentionFilter.swift and ObstacleMemory.swift) ----------
+// Silent by default. A hazard sounds when it is a drop, in your walking path while you walk towards it,
+// when you drift sideways towards it, or as one short cue when it is new nearby or moves while you stand still.
+const QF = { corridorHalfWidth: 0.45, standingFrontRange: 2.5, standingFrontLevel: 0.85,
+             walkingSpeed: 0.25, approachSpeed: 0.15, maxTimeToContact: 4.0, veerSpeed: 0.2, veerRange: 1.5, veerLevel: 0.7,
+             noveltyRange: 1.5, noveltySeconds: 0.6, noveltyLevel: 0.55, noveltyCooldown: 1.5, warmUpSeconds: 1.5,
+             movingObstacleSpeed: 0.6, movingObstacleRange: 2.2, memorySeconds: 4, memoryRadius: 2.5 };
+const att = { positions: [], start: 0, lastNovelty: -100, last: null, speed: 0, on: true };
+function attentionReset() {
+  att.positions = []; att.start = performance.now() / 1000; att.last = null; att.speed = 0;
+  for (const h of state.hazards) Object.assign(h, { presence: 0, target: 0, reason: '', seenOnce: false, lastSeen: -100, noveltyUntil: 0, lateralRate: 0, lastLateral: null, history: [] });
+}
+function attentionUpdate(time) {
+  const dt = clamp(time - (att.last === null ? time - 1 / 60 : att.last), 0.001, 0.2); att.last = time;
+  const pos = { x: state.ux, y: state.uy };
+  att.positions.push({ t: time, p: pos });
+  att.positions = att.positions.filter(o => time - o.t <= 0.6);
+  let vx = 0, vy = 0; const first = att.positions[0];
+  if (first && time - first.t > 0.2) { vx = (pos.x - first.p.x) / (time - first.t); vy = (pos.y - first.p.y) / (time - first.t); }
+  att.speed = Math.hypot(vx, vy);
+  const walking = att.speed > QF.walkingSpeed;
+  const dir = walking ? { x: vx / att.speed, y: vy / att.speed } : { x: Math.sin(state.h), y: Math.cos(state.h) };
+  const right = { x: dir.y, y: -dir.x };
+  const g = cfg.global;
+  for (const h of state.hazards) {
+    if (h.presence === undefined) Object.assign(h, { presence: 0, target: 0, reason: '', seenOnce: false, lastSeen: -100, noveltyUntil: 0, lateralRate: 0, lastLateral: null, history: [] });
+    const r = rel(h), ox = h.x - pos.x, oy = h.y - pos.y;
+    const inView = r.d <= g.farDistance && (!state.fovOnly || Math.abs(r.a) <= rad(30));
+    if (inView) {
+      if (!h.seenOnce && att.on && r.d < QF.noveltyRange && time - att.start > QF.warmUpSeconds && time - att.lastNovelty > QF.noveltyCooldown) {
+        h.noveltyUntil = time + QF.noveltySeconds; h.noveltyReason = 'new'; att.lastNovelty = time;
+      }
+      h.seenOnce = true; h.lastSeen = time;
+    }
+    // Obstacle memory: out of view but seen in the last few seconds and still close.
+    h.remembered = !inView && state.fovOnly && time - h.lastSeen < QF.memorySeconds && r.d < QF.memoryRadius;
+    h.known = inView || h.remembered;
+    const along = ox * dir.x + oy * dir.y, lateral = ox * right.x + oy * right.y;
+    const closing = r.d > 0.01 ? (vx * ox + vy * oy) / r.d : 0;
+    if (h.lastLateral !== null && h.known) h.lateralRate += ((Math.abs(lateral) - Math.abs(h.lastLateral)) / dt - h.lateralRate) * Math.min(1, dt / 0.3);
+    h.lastLateral = lateral;
+    if (h.known) {
+      h.history.push({ t: time, x: h.x, y: h.y }); h.history = h.history.filter(o => time - o.t <= 0.6);
+      const f = h.history[0];
+      if (att.on && !walking && f && time - f.t > 0.3 && r.d < QF.movingObstacleRange && Math.hypot(h.x - f.x, h.y - f.y) / (time - f.t) > QF.movingObstacleSpeed) {
+        h.noveltyUntil = Math.max(h.noveltyUntil, time + 0.6); h.noveltyReason = 'moving';
+      }
+    }
+    const ttc = along / Math.max(att.speed, 0.1);
+    let target = 0, reason = 'quiet';
+    if (!att.on) { target = h.known ? 1 : 0; reason = 'filter off'; }
+    else if (h.type === 'drop') { target = 1; reason = 'drop'; }
+    else if (walking && along > 0 && Math.abs(lateral) < QF.corridorHalfWidth && closing > QF.approachSpeed && (ttc < QF.maxTimeToContact || r.d < 2.3)) { target = 1; reason = `in your path, ${ttc.toFixed(1)} s`; }
+    else if (!walking && along > 0 && Math.abs(lateral) < QF.corridorHalfWidth && r.d < QF.standingFrontRange) { target = r.d < 1.0 ? 1 : QF.standingFrontLevel; reason = `ahead, ${r.d.toFixed(1)} m`; }
+    else if (walking && Math.abs(lateral) < QF.veerRange && along > -0.3 && r.d < QF.veerRange && h.lateralRate < -QF.veerSpeed) { target = QF.veerLevel; reason = 'drifting towards it'; }
+    else if (time < h.noveltyUntil) { target = QF.noveltyLevel; reason = h.noveltyReason; }
+    if (!h.known) target = 0;
+    const tau = target > h.presence ? g.fadeInSeconds : g.fadeOutSeconds;
+    h.presence += (target - h.presence) * (1 - Math.exp(-dt / tau));
+    h.target = target; h.reason = reason;
+  }
+}
+
+// ---------- Audio (keep in step with VoiceSynth.swift and SoundConfig.swift) ----------
+let ctx = null, master = null, noiseBuf = null, tapWave = null;
+const waves = {};
+function initAudio() {
+  if (ctx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  ctx = new AC();
+  master = ctx.createGain();
+  master.gain.value = cfg.global.master;
+  master.connect(ctx.destination);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const ch = noiseBuf.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  // Soft taps: (0.5 + 0.5 cos x)^3 without its average (0.3125), as a wave.
+  tapWave = ctx.createPeriodicWave(new Float32Array([0, 0.46875, 0.1875, 0.03125]), new Float32Array(4), { disableNormalization: true });
+  rebuildWaves();
+}
+function rebuildWaves() {
+  if (!ctx) return;
+  for (const t of TYPES) {
+    const s = cfg[t];
+    let hs = [s.h1, s.h2, s.h3, s.h4];
+    const sum = hs.reduce((a, b) => a + b, 0);
+    hs = sum > 0 ? hs.map(v => v / sum) : [1, 0, 0, 0];
+    const real = new Float32Array(5), imag = new Float32Array(5);
+    hs.forEach((v, i) => { imag[i + 1] = v; });
+    waves[t] = ctx.createPeriodicWave(real, imag, { disableNormalization: true });
+  }
+}
+function voiced() { const list = state.hazards.slice(); if (state.test && state.test.hazard) list.push(state.test.hazard); return list; }
+function releaseAllVoices() { for (const h of voiced()) releaseVoice(h); }
+// One voice per hazard: a continuous field (tone + second note + noise → low-pass → swell → taps)
+// or, for a drop, a stream of falling notes.
+function ensureVoice(h) {
+  if (h.v && h.v.type === h.type) return;
+  if (h.v) releaseVoice(h);
+  const s = cfg[h.type], g = cfg.global;
+  const p = ctx.createPanner();
+  p.panningModel = 'HRTF';
+  p.distanceModel = 'linear';
+  p.rolloffFactor = 0;          // loudness by distance is ours, not the panner's
+  p.refDistance = 1; p.maxDistance = 100;
+  const out = ctx.createGain(); out.gain.value = 0;
+  out.connect(p); p.connect(master);
+  const v = { type: h.type, panner: p, out, sources: [], nextTime: 0 };
+  if (!PULSED[h.type]) {
+    const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.Q.value = -3.01; filter.frequency.value = s.cutoffFar;
+    const breath = ctx.createGain(), tap = ctx.createGain();
+    filter.connect(breath).connect(tap).connect(out);
+    const chord = s.chordRatio > 0 && s.chordMix > 0 ? s.chordMix : 0;
+    const addOsc = (freq, level) => {
+      const o = ctx.createOscillator(); o.setPeriodicWave(waves[h.type]); o.frequency.value = freq;
+      const og = ctx.createGain(); og.gain.value = level; o.connect(og).connect(filter); o.start(); v.sources.push(o);
+    };
+    addOsc(s.frequency, (1 - s.noise) / (1 + chord));
+    if (chord) addOsc(s.frequency * s.chordRatio, (1 - s.noise) * chord / (1 + chord));
+    if (s.noise > 0) {
+      const ns = ctx.createBufferSource(); ns.buffer = noiseBuf; ns.loop = true;
+      const ng = ctx.createGain(); ng.gain.value = s.noise; ns.connect(ng).connect(filter); ns.start(0, Math.random() * 1.5); v.sources.push(ns);
+    }
+    const bl = ctx.createOscillator(); bl.type = 'sine'; bl.frequency.value = g.breathSlowHz;
+    const bd = ctx.createGain(); bd.gain.value = 0; bl.connect(bd).connect(breath.gain); bl.start(); v.sources.push(bl);
+    const tl = ctx.createOscillator(); tl.setPeriodicWave(tapWave); tl.frequency.value = g.touchSlowHz;
+    const td = ctx.createGain(); td.gain.value = 0; tl.connect(td).connect(tap.gain); tl.start(); v.sources.push(tl);
+    Object.assign(v, { filter, breath, tap, bl, bd, tl, td });
+  }
+  h.v = v;
+}
+function releaseVoice(h) {
+  if (!h || !h.v || !ctx) return;
+  const v = h.v; h.v = null;
+  v.out.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+  setTimeout(() => { for (const n of v.sources) { try { n.stop(); } catch (e) { /* already stopped */ } } try { v.out.disconnect(); v.panner.disconnect(); } catch (e) { /* gone */ } }, 300);
+}
+function setDirection(p, a) {
+  // Unit vector: Web Audio listener faces -z, x is right.
+  const x = Math.sin(a), z = -Math.cos(a), t = ctx.currentTime;
+  if (p.positionX) {
+    p.positionX.setTargetAtTime(x, t, 0.02); p.positionY.setTargetAtTime(0, t, 0.02); p.positionZ.setTargetAtTime(z, t, 0.02);
+  } else p.setPosition(x, 0, z);
+}
+function playDropNote(h, t0, cutoff) {
+  const s = cfg[h.type], L = Math.max(0.02, s.noteMs / 1000);
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0, t0);
+  env.gain.linearRampToValueAtTime(1, t0 + 0.005);
+  env.gain.setTargetAtTime(0, t0 + 0.005, (L - 0.005) / 3);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass'; filter.frequency.value = cutoff; filter.Q.value = -3.01; // Butterworth (Web Audio Q is in dB)
+  const osc = ctx.createOscillator();
+  osc.setPeriodicWave(waves[h.type]);
+  osc.frequency.setValueAtTime(s.frequency, t0);
+  osc.frequency.exponentialRampToValueAtTime(s.frequency * Math.max(0.05, s.glide), t0 + L);
+  const oscGain = ctx.createGain(); oscGain.gain.value = 1 - s.noise;
+  osc.connect(oscGain).connect(filter);
+  if (s.noise > 0) {
+    const ns = ctx.createBufferSource(); ns.buffer = noiseBuf;
+    const nsGain = ctx.createGain(); nsGain.gain.value = s.noise;
+    ns.connect(nsGain).connect(filter);
+    ns.start(t0, Math.random() * 1.5); ns.stop(t0 + L + 0.05);
+  }
+  filter.connect(env).connect(h.v.out);
+  osc.start(t0); osc.stop(t0 + L + 0.05);
+  h.v.lastNote = t0;
+}
+function applyVoice(h, prm, angle) {
+  const v = h.v, t = ctx.currentTime, k = 0.03;
+  v.out.gain.setTargetAtTime(prm.gain, t, k);
+  setDirection(v.panner, angle);
+  if (PULSED[h.type]) {
+    const iv = 1 / Math.max(0.1, prm.pulseHz);
+    if (v.nextTime < t) v.nextTime = t + 0.02;
+    while (v.nextTime < t + LOOKAHEAD) { playDropNote(h, v.nextTime, prm.cutoff); v.nextTime += iv; }
+  } else {
+    v.filter.frequency.setTargetAtTime(prm.cutoff, t, k);
+    v.breath.gain.setTargetAtTime(1 - prm.breathDepth / 2, t, k); v.bd.gain.setTargetAtTime(prm.breathDepth / 2, t, k);
+    v.bl.frequency.setTargetAtTime(prm.breathHz, t, 0.1);
+    v.tap.gain.setTargetAtTime(1 - 0.6875 * prm.pulseDepth, t, k); v.td.gain.setTargetAtTime(prm.pulseDepth, t, k);
+    v.tl.frequency.setTargetAtTime(prm.pulseHz, t, 0.1);
+  }
+}
+function activeList() {
+  if (state.test) return state.test.hazard ? [state.test.hazard] : [];
+  const key = h => Math.max(h.presence || 0, h.target || 0);
+  return state.hazards
+    .filter(h => h.known && ((h.presence || 0) > 0.005 || (h.target || 0) > 0))
+    .sort((a, b) => (b.type === 'drop') - (a.type === 'drop') || (Math.abs(key(a) - key(b)) > 0.05 ? key(b) - key(a) : rel(a).d - rel(b).d))
+    .slice(0, Math.round(cfg.global.maxVoices));
+}
+const LOOKAHEAD = 0.12;
+function tick() {
+  if (!state.running || !ctx) return;
+  const act = activeList(), set = new Set(act);
+  for (const h of voiced()) if (!set.has(h)) releaseVoice(h);
+  for (const h of act) {
+    ensureVoice(h);
+    const r = rel(h);
+    applyVoice(h, voiceParams(h.type, r.d, state.test ? 1 : h.presence), r.a);
+  }
+}
+setInterval(tick, 25);
+
+async function setRunning(on) {
+  if (on) { initAudio(); await ctx.resume(); state.running = true; }
+  else {
+    state.running = false;
+    for (const h of state.hazards) releaseVoice(h);
+    if (state.test && state.test.hazard) releaseVoice(state.test.hazard);
+  }
+  const b = $('#power');
+  b.textContent = on ? 'Stop sound' : 'Start sound';
+  b.setAttribute('aria-pressed', String(on));
+}
+
+// ---------- DOM helpers ----------
+function $(s) { return document.querySelector(s); }
+function el(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function fmt(v) { return String(+(+v).toFixed(3)); }
+async function copyText(text, btn) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const ta = el('textarea'); ta.value = text; document.body.append(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+  }
+  const old = btn.textContent; btn.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { btn.textContent = old; }, 1500);
+}
+
+// ---------- Map ----------
+const canvas = $('#map'), g2 = canvas.getContext('2d');
+const VIEW = 6; // metres from centre to edge
+function resize() {
+  const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = canvas.width;
+}
+if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas); else window.addEventListener('resize', resize);
+function scale() { return canvas.width / 2 / VIEW; }
+function toScreen(a, d) { const c = canvas.width / 2, s = scale(); return { x: c + Math.sin(a) * d * s, y: c - Math.cos(a) * d * s }; }
+function fromScreen(px, py) { const c = canvas.width / 2, s = scale(); const r = (px - c) / s, f = (c - py) / s; return { a: Math.atan2(r, f), d: Math.hypot(r, f) }; }
+function evtPos(e) { const r = canvas.getBoundingClientRect(); return { px: (e.clientX - r.left) * canvas.width / r.width, py: (e.clientY - r.top) * canvas.height / r.height }; }
+function hitTest(px, py) {
+  const lim = 14 * (window.devicePixelRatio || 1);
+  let best = null, bd = lim;
+  for (const h of state.hazards) { const r = rel(h), p = toScreen(r.a, r.d), d = Math.hypot(p.x - px, p.y - py); if (d < bd) { bd = d; best = h; } }
+  return best;
+}
+let flash = null; // { truth, ans, until }
+function draw() {
+  const w = canvas.width, c = w / 2, s = scale(), dpr = window.devicePixelRatio || 1;
+  const ink = cssVar('--ink'), muted = cssVar('--muted'), ring = cssVar('--ring');
+  g2.clearRect(0, 0, w, w);
+  g2.fillStyle = cssVar('--map'); g2.fillRect(0, 0, w, w);
+  // phone field of view
+  g2.fillStyle = cssVar('--fov');
+  g2.beginPath(); g2.moveTo(c, c); g2.arc(c, c, 5 * s, -Math.PI / 2 - rad(30), -Math.PI / 2 + rad(30)); g2.closePath(); g2.fill();
+  // range rings
+  g2.lineWidth = dpr; g2.font = `${11 * dpr}px system-ui, sans-serif`; g2.textAlign = 'left'; g2.textBaseline = 'middle';
+  for (let m = 1; m <= 5; m++) {
+    g2.strokeStyle = ring; g2.beginPath(); g2.arc(c, c, m * s, 0, Math.PI * 2); g2.stroke();
+    g2.fillStyle = muted; g2.fillText(m + ' m', c + 4 * dpr, c - m * s - 7 * dpr);
+  }
+  // far limit
+  g2.setLineDash([4 * dpr, 4 * dpr]); g2.strokeStyle = muted;
+  g2.beginPath(); g2.arc(c, c, cfg.global.farDistance * s, 0, Math.PI * 2); g2.stroke(); g2.setLineDash([]);
+
+  if (!state.test) {
+    const active = new Set(state.running ? activeList() : []);
+    for (const h of state.hazards) {
+      const r = rel(h); if (r.d > VIEW * 1.1) continue;
+      const p = toScreen(r.a, r.d), col = cssVar('--' + h.type), rr = 8 * dpr;
+      const presence = h.presence || 0;
+      if (active.has(h) && presence > 0.02) { g2.globalAlpha = presence; g2.strokeStyle = col; g2.lineWidth = 2 * dpr; g2.beginPath(); g2.arc(p.x, p.y, rr + (4 + 6 * presence) * dpr, 0, Math.PI * 2); g2.stroke(); g2.globalAlpha = 1; }
+      g2.beginPath(); g2.arc(p.x, p.y, rr, 0, Math.PI * 2);
+      g2.globalAlpha = !state.running ? 1 : 0.25 + 0.75 * presence;
+      if (h.known !== false) { g2.fillStyle = col; g2.fill(); }
+      g2.globalAlpha = 1;
+      g2.lineWidth = 2 * dpr; g2.strokeStyle = col; g2.stroke();
+      if (h === state.sel) { g2.strokeStyle = ink; g2.lineWidth = 2 * dpr; g2.beginPath(); g2.arc(p.x, p.y, rr + 3 * dpr, 0, Math.PI * 2); g2.stroke(); }
+    }
+  } else {
+    g2.fillStyle = ink; g2.textAlign = 'center'; g2.font = `${15 * dpr}px system-ui, sans-serif`;
+    g2.fillText(state.test.hazard ? 'Where is the sound? Click its direction.' : 'Next sound…', c, 22 * dpr);
+  }
+  if (flash && performance.now() < flash.until) {
+    const line = (a, col, width) => { const p = toScreen(a, 4); g2.strokeStyle = col; g2.lineWidth = width * dpr; g2.beginPath(); g2.moveTo(c, c); g2.lineTo(p.x, p.y); g2.stroke(); };
+    line(flash.truth, cssVar('--object'), 4); line(flash.ans, muted, 2);
+  }
+  // you
+  g2.save(); g2.translate(c, c); g2.fillStyle = ink;
+  g2.beginPath(); g2.moveTo(0, -11 * dpr); g2.lineTo(8 * dpr, 8 * dpr); g2.lineTo(0, 4 * dpr); g2.lineTo(-8 * dpr, 8 * dpr); g2.closePath(); g2.fill();
+  g2.restore();
+}
+let dragging = null;
+canvas.addEventListener('pointerdown', e => {
+  const { px, py } = evtPos(e);
+  if (state.test) { if (state.test.hazard) answerTest(fromScreen(px, py).a); return; }
+  let h = hitTest(px, py);
+  if (!h) { const r = fromScreen(px, py); if (r.d < 0.2) return; h = addHazard(state.placeType, r.a, r.d); }
+  state.sel = h; dragging = h; canvas.setPointerCapture(e.pointerId); renderList();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const { px, py } = evtPos(e), r = fromScreen(px, py), w = worldFromRel(r.a, Math.max(0.2, r.d));
+  dragging.x = w.x; dragging.y = w.y;
+});
+canvas.addEventListener('pointerup', () => { dragging = null; });
+canvas.addEventListener('pointercancel', () => { dragging = null; });
+
+// ---------- Keyboard ----------
+const keys = new Set();
+const KEYMAP = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
+function typing(e) { const t = (e.target.tagName || '').toLowerCase(); return t === 'input' || t === 'select' || t === 'textarea'; }
+window.addEventListener('keydown', e => {
+  if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (KEYMAP[e.key]) { keys.add(KEYMAP[e.key]); if (e.key.startsWith('Arrow')) e.preventDefault(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && state.sel) { e.preventDefault(); deleteHazard(state.sel); }
+});
+window.addEventListener('keyup', e => { if (KEYMAP[e.key]) keys.delete(KEYMAP[e.key]); });
+window.addEventListener('blur', () => keys.clear());
+
+// ---------- Hazard list ----------
+function renderList() {
+  const tb = $('#hazards tbody'); tb.innerHTML = '';
+  if (!state.hazards.length) { tb.innerHTML = '<tr><td colspan="4" class="hint">No hazards. Click the map or pick a scene.</td></tr>'; return; }
+  for (const h of state.hazards) {
+    const tr = el('tr'); if (h === state.sel) tr.className = 'sel';
+    const r = rel(h);
+    tr.innerHTML = `<td><span class="cell"><span class="dot" style="background:var(--${h.type})"></span><select aria-label="Type">${TYPES.map(t => `<option value="${t}"${t === h.type ? ' selected' : ''}>${LABEL[t]}</option>`).join('')}</select></span></td>
+      <td><input type="number" class="ang" aria-label="Angle in degrees, minus is left" step="5" min="-180" max="180" value="${Math.round(deg(r.a))}"></td>
+      <td><input type="number" class="dst" aria-label="Distance in metres" step="0.1" min="0.2" max="8" value="${r.d.toFixed(1)}"></td>
+      <td><button type="button" class="del" aria-label="Remove ${LABEL[h.type]}">✕</button></td>`;
+    const sel = tr.querySelector('select'), ang = tr.querySelector('.ang'), dst = tr.querySelector('.dst');
+    sel.addEventListener('change', () => { h.type = sel.value; renderList(); });
+    const move = () => { const w = worldFromRel(rad(parseFloat(ang.value) || 0), clamp(parseFloat(dst.value) || 1, 0.2, 8)); h.x = w.x; h.y = w.y; };
+    ang.addEventListener('input', move); dst.addEventListener('input', move);
+    tr.addEventListener('focusin', () => selectRow(h, tr));
+    tr.addEventListener('click', () => selectRow(h, tr));
+    tr.querySelector('.del').addEventListener('click', ev => { ev.stopPropagation(); deleteHazard(h); });
+    h.row = tr;
+    tb.append(tr);
+  }
+}
+function selectRow(h, tr) { state.sel = h; for (const r of document.querySelectorAll('#hazards tbody tr')) r.classList.toggle('sel', r === tr); }
+function updateLive() {
+  for (const h of state.hazards) {
+    if (!h.row) continue;
+    const r = rel(h), ang = h.row.querySelector('.ang'), dst = h.row.querySelector('.dst');
+    if (ang && document.activeElement !== ang) ang.value = Math.round(deg(r.a));
+    if (dst && document.activeElement !== dst) dst.value = r.d.toFixed(1);
+  }
+  let txt;
+  if (!state.running) txt = 'Sound is off. Press Start sound.';
+  else if (state.test) txt = 'Test running.';
+  else {
+    const act = activeList().filter(h => h.presence > 0.02 || h.target > 0);
+    txt = act.length ? 'Playing: ' + act.map(h => { const r = rel(h); return `${LABEL[h.type]} ${r.d.toFixed(1)} m ${fmtAngle(r.a)}${h.remembered ? ' (remembered)' : ''} (${h.reason}, ${Math.round(h.presence * 100)}%)`; }).join(' · ')
+      : (att.on ? 'Silent: nothing needs attention.' : 'Nothing within range.');
+  }
+  const motion = att.speed > QF.walkingSpeed ? `Walking ${att.speed.toFixed(1)} m/s.` : 'Standing still.';
+  $('#live').textContent = `Facing ${Math.round(deg(state.h))}° from start. ${motion} ${txt}`;
+}
+
+// ---------- Eyes-closed test ----------
+let lastResults = null;
+function startTest() {
+  if (!state.running) setRunning(true);
+  state.sel = null; flash = null;
+  state.test = { n: 10, trials: [], hazard: null };
+  $('#testResults').innerHTML = '';
+  nextTrial();
+}
+function nextTrial() {
+  const t = state.test; if (!t) return;
+  const type = TYPES[Math.floor(Math.random() * TYPES.length)];
+  const a = rad(Math.round(Math.random() * 360 - 180));
+  const w = worldFromRel(a, 2);
+  t.hazard = { id: 'test', type, x: w.x, y: w.y, presence: 1, known: true };
+  t.truth = a; t.startedAt = performance.now();
+  renderTest();
+}
+function answerTest(ans) {
+  const t = state.test, h = t.hazard;
+  releaseVoice(h); t.hazard = null;
+  const err = Math.abs(deg(wrap(ans - t.truth)));
+  const mirrorErr = Math.abs(deg(wrap(ans - wrap(Math.PI - t.truth))));
+  const frontBack = err > 60 && mirrorErr < 30;
+  t.trials.push({ type: h.type, truth: Math.round(deg(t.truth)), ans: Math.round(deg(ans)), err: Math.round(err), frontBack, seconds: (performance.now() - t.startedAt) / 1000 });
+  flash = { truth: t.truth, ans, until: performance.now() + 1300 };
+  $('#testStatus').textContent = `You: ${fmtAngle(ans)}. Sound: ${fmtAngle(t.truth)}. Off by ${Math.round(err)}°${frontBack ? ' (front/back mix-up)' : ''}.`;
+  if (t.trials.length >= t.n) finishTest();
+  else setTimeout(() => { if (state.test === t) nextTrial(); }, 1300);
+}
+function stopTest() { if (state.test && state.test.hazard) releaseVoice(state.test.hazard); state.test = null; renderTest(); $('#testStatus').textContent = 'Test stopped.'; }
+function finishTest() {
+  lastResults = state.test.trials; state.test = null; renderTest(); renderResults(lastResults);
+}
+function renderTest() {
+  const t = state.test;
+  $('#testStart').hidden = !!t; $('#testStop').hidden = !t;
+  if (t && t.hazard) $('#testStatus').textContent = `Sound ${t.trials.length + 1} of ${t.n}. Close your eyes, listen, point.`;
+}
+function summarize(trials) {
+  const groups = [...TYPES.map(k => [LABEL[k], trials.filter(x => x.type === k)]), ['All', trials]];
+  return groups.map(([name, list]) => {
+    const n = list.length;
+    return { name, n, avg: n ? Math.round(list.reduce((a, x) => a + x.err, 0) / n) : null, fb: list.filter(x => x.frontBack).length };
+  });
+}
+function renderResults(trials) {
+  const rows = summarize(trials);
+  const box = $('#testResults');
+  box.innerHTML = `<p class="big">${rows[3].avg}° average error</p>
+    <table><thead><tr><th scope="col">Sound</th><th scope="col">Tries</th><th scope="col">Avg off</th><th scope="col">Front/back mix-ups</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${r.name}</td><td>${r.n}</td><td>${r.avg === null ? '–' : r.avg + '°'}</td><td>${r.fb}</td></tr>`).join('')}</tbody></table>
+    <div class="row" style="margin-top:10px"><button type="button" id="copyResults">Copy results</button></div>`;
+  $('#testStatus').textContent = `Done. Average error ${rows[3].avg}°, ${rows[3].fb} front/back mix-ups out of ${rows[3].n}.`;
+  $('#copyResults').addEventListener('click', e => copyText(resultsText(trials), e.currentTarget));
+}
+function resultsText(trials) {
+  const rows = summarize(trials);
+  const lines = [`Compass eyes-closed test, ${new Date().toLocaleString()} (browser HRTF, 2 m)`];
+  for (const r of rows) lines.push(`${r.name}: ${r.n} tries, avg error ${r.avg === null ? '-' : r.avg + '°'}, front/back mix-ups ${r.fb}`);
+  lines.push('', 'type, true angle, answer, error, front/back, seconds');
+  for (const x of trials) lines.push(`${x.type}, ${x.truth}, ${x.ans}, ${x.err}, ${x.frontBack ? 'yes' : 'no'}, ${x.seconds.toFixed(1)}`);
+  return lines.join('\n');
+}
+
+// ---------- Tuning ----------
+function field(group, key, label, min, max, step) {
+  const id = `f-${group}-${key}`;
+  const wrapEl = el('div', 'field');
+  const lab = el('label'); lab.htmlFor = id; lab.textContent = label;
+  const inp = el('input'); inp.type = 'range'; inp.id = id; inp.min = min; inp.max = max; inp.step = step; inp.value = cfg[group][key];
+  const out = el('output'); out.htmlFor = id; out.textContent = fmt(cfg[group][key]);
+  inp.addEventListener('input', () => {
+    cfg[group][key] = parseFloat(inp.value); out.textContent = fmt(cfg[group][key]);
+    if (/^h\d$/.test(key)) rebuildWaves();
+    if (group !== 'global' && ctx) releaseAllVoices();   // the next tick rebuilds them with the new sound
+    saveCfg(); updateExport();
+  });
+  wrapEl.append(lab, inp, out);
+  return wrapEl;
+}
+function buildTuning() {
+  const root = $('#tuning'); root.innerHTML = '';
+  for (const t of TYPES) {
+    const fs = el('fieldset', 'tone'); const lg = el('legend');
+    lg.innerHTML = `<span class="dot" style="background:var(--${t})"></span>${LABEL[t]}`;
+    fs.append(lg);
+    for (const f of TONE_FIELDS) if (f[5] !== 'pulsed' || PULSED[t]) fs.append(field(t, ...f.slice(0, 5)));
+    root.append(fs);
+  }
+  const fs = el('fieldset', 'tone'); const lg = el('legend'); lg.textContent = 'Distance';
+  fs.append(lg);
+  for (const f of GLOBAL_FIELDS) fs.append(field('global', ...f));
+  root.append(fs);
+}
+
+// ---------- Swift export ----------
+function sw(v) { return String(+(+v).toFixed(4)); }
+function swiftSource() {
+  const g = cfg.global;
+  const spec = t => { const s = cfg[t]; return `    static let ${t} = ToneSpec(
+        frequency: ${sw(s.frequency)},
+        harmonics: SIMD4<Float>(${sw(s.h1)}, ${sw(s.h2)}, ${sw(s.h3)}, ${sw(s.h4)}),
+        chordRatio: ${sw(s.chordRatio)},
+        chordMix: ${sw(s.chordMix)},
+        noise: ${sw(s.noise)},
+        cutoffFar: ${sw(s.cutoffFar)},
+        cutoffNear: ${sw(s.cutoffNear)},
+        gain: ${sw(s.gain)},
+        pulsed: ${PULSED[t] ? 'true' : 'false'},
+        noteMs: ${sw(s.noteMs)},
+        glide: ${sw(s.glide)}
+    )`; };
+  return `// SoundConfig.swift
+// Generated by Compass Sound Lab (prototype/sound-lab.html → Export to Swift).
+// The Sound Lab uses the same names and the same maths, so what you tune there is what the app plays.
+
+import Foundation
+
+/// One hazard sound: a soft continuous "sound field" (wall, object) or a falling-tone pulse (drop).
+struct ToneSpec {
+    var frequency: Float          // Hz, fundamental
+    var harmonics: SIMD4<Float>   // amplitudes of harmonics 1–4, scaled to sum to 1 when played
+    var chordRatio: Float         // second note = frequency × this (1.5 = a fifth); 0 = no second note
+    var chordMix: Float           // 0…1, loudness of the second note
+    var noise: Float              // 0…1, share of noise texture (wind-like when high)
+    var cutoffFar: Float          // Hz, low-pass when the hazard is far: dark, muffled
+    var cutoffNear: Float         // Hz, low-pass when it is near: bright, clear
+    var gain: Float
+    var pulsed: Bool              // true = always pulses (drop); false = continuous field
+    var noteMs: Float             // note length for pulsed sounds
+    var glide: Float              // pitch at the end of a note ÷ pitch at the start (1 = steady, below 1 = falling)
+}
+
+/// What one voice plays right now. Computed on the main thread by SoundConfig.params, read by VoiceSynth.
+struct VoiceParams {
+    var gain: Float               // final loudness (type × distance × quiet filter)
+    var cutoff: Float             // Hz, brightness
+    var breathHz: Float           // speed of the slow swell
+    var breathDepth: Float        // 0…1, how deep the swell is (0 = steady)
+    var pulseHz: Float            // taps per second (touch zone) or notes per second (drop)
+    var pulseDepth: Float         // 0…1, how much of the sound is tapped (0 = continuous)
+}
+
+enum SoundConfig {
+${spec('drop')}
+
+${spec('wall')}
+
+${spec('object')}
+
+    /// Distance range, in metres. Beyond farDistance a hazard is silent.
+    static let nearDistance: Float = ${sw(g.nearDistance)}
+    static let farDistance: Float = ${sw(g.farDistance)}
+    /// Loudness at farDistance (it is 1 at nearDistance). The curve keeps far hazards quiet for longer.
+    static let loudnessAtFar: Float = ${sw(g.loudnessAtFar)}
+    static let loudnessCurve: Float = ${sw(g.loudnessCurve)}
+    /// How fast the sound brightens as it gets closer (1 = evenly).
+    static let brightnessCurve: Float = ${sw(g.brightnessCurve)}
+    /// The slow swell: steady when far, a gentle breathing swell when near.
+    static let breathSlowHz: Float = ${sw(g.breathSlowHz)}
+    static let breathFastHz: Float = ${sw(g.breathFastHz)}
+    static let breathDepth: Float = ${sw(g.breathDepth)}
+    /// Touch zone: closer than touchDistance the field turns into soft taps.
+    static let touchDistance: Float = ${sw(g.touchDistance)}
+    static let touchSlowHz: Float = ${sw(g.touchSlowHz)}
+    static let touchFastHz: Float = ${sw(g.touchFastHz)}
+    static let touchDepth: Float = ${sw(g.touchDepth)}
+    /// Drop notes per second, far and near.
+    static let dropSlowHz: Float = ${sw(g.dropSlowHz)}
+    static let dropFastHz: Float = ${sw(g.dropFastHz)}
+    /// Quiet filter fades, in seconds (time constants): sounds bloom in fast and die away slowly.
+    static let fadeInSeconds: Float = ${sw(g.fadeInSeconds)}
+    static let fadeOutSeconds: Float = ${sw(g.fadeOutSeconds)}
+    /// How many hazards play at once.
+    static let maxVoices = ${Math.round(g.maxVoices)}
+    static let master: Float = ${sw(g.master)}
+
+    static func spec(for type: HazardType) -> ToneSpec {
+        switch type {
+        case .drop: return drop
+        case .wall: return wall
+        case .object: return object
+        }
+    }
+
+    /// 0 at nearDistance, 1 at farDistance.
+    static func distanceFraction(_ distance: Float) -> Float {
+        let t = (distance - nearDistance) / (farDistance - nearDistance)
+        return min(1, max(0, t))
+    }
+
+    /// 1 at nearDistance, 0 at farDistance.
+    static func closeness(_ distance: Float) -> Float {
+        1 - distanceFraction(distance)
+    }
+
+    /// Everything a voice needs for a hazard of this type at this distance.
+    /// \`presence\` (0…1) is how loud the quiet filter lets it be.
+    static func params(type: HazardType, distance: Float, presence: Float) -> VoiceParams {
+        let spec = spec(for: type)
+        let c = closeness(distance)
+        let loud = loudnessAtFar + (1 - loudnessAtFar) * pow(c, loudnessCurve)
+        let cutoff = spec.cutoffFar * pow(spec.cutoffNear / spec.cutoffFar, pow(c, brightnessCurve))
+        if spec.pulsed {
+            return VoiceParams(gain: spec.gain * loud * presence, cutoff: cutoff,
+                               breathHz: breathSlowHz, breathDepth: 0,
+                               pulseHz: dropSlowHz + (dropFastHz - dropSlowHz) * c, pulseDepth: 1)
+        }
+        let touch = min(1, max(0, (touchDistance - distance) / (touchDistance - nearDistance)))
+        return VoiceParams(gain: spec.gain * loud * presence, cutoff: cutoff,
+                           breathHz: breathSlowHz + (breathFastHz - breathSlowHz) * c,
+                           breathDepth: breathDepth * c,
+                           pulseHz: touchSlowHz + (touchFastHz - touchSlowHz) * touch,
+                           pulseDepth: touchDepth * touch)
+    }
+}
+`;
+}
+
+function updateExport() { $('#swiftOut').value = swiftSource(); }
+
+// ---------- Wiring ----------
+function buildTypePicker() {
+  const fs = $('#placeType');
+  for (const t of TYPES) {
+    const lab = el('label');
+    lab.innerHTML = `<input type="radio" name="ptype" value="${t}"${t === state.placeType ? ' checked' : ''}><span class="dot" style="background:var(--${t});margin:0"></span>${LABEL[t]}`;
+    lab.querySelector('input').addEventListener('change', () => { state.placeType = t; });
+    fs.append(lab);
+  }
+}
+$('#power').addEventListener('click', () => setRunning(!state.running));
+const masterEl = $('#master');
+masterEl.value = cfg.global.master;
+masterEl.addEventListener('input', () => {
+  cfg.global.master = parseFloat(masterEl.value);
+  if (master) master.gain.setTargetAtTime(cfg.global.master, ctx.currentTime, 0.02);
+  saveCfg(); updateExport();
+});
+$('#preset').addEventListener('change', e => loadPreset(e.target.value));
+$('#fovOnly').addEventListener('change', e => { state.fovOnly = e.target.checked; });
+$('#quiet').addEventListener('change', e => { att.on = e.target.checked; attentionReset(); });
+$('#testStart').addEventListener('click', startTest);
+$('#testStop').addEventListener('click', stopTest);
+$('#resetTune').addEventListener('click', () => {
+  cfg = clone(DEFAULTS); masterEl.value = cfg.global.master;
+  releaseAllVoices();
+  if (master) master.gain.value = cfg.global.master;
+  rebuildWaves(); buildTuning(); updateExport(); saveCfg();
+});
+$('#copySwift').addEventListener('click', e => copyText(swiftSource(), e.currentTarget));
+$('#downloadSwift').addEventListener('click', () => {
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([swiftSource()], { type: 'text/plain' }));
+  a.download = 'SoundConfig.swift'; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+let lastT = performance.now(), lastLive = 0;
+function frame(t) {
+  const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+  if (!state.test) {
+    let f = 0, turn = 0;
+    if (keys.has('up')) f += 1; if (keys.has('down')) f -= 1;
+    if (keys.has('left')) turn -= 1; if (keys.has('right')) turn += 1;
+    if (f || turn) {
+      state.h = wrap(state.h + turn * rad(90) * dt);
+      state.ux += Math.sin(state.h) * f * dt; state.uy += Math.cos(state.h) * f * dt;
+    }
+  }
+  attentionUpdate(t / 1000);
+  draw();
+  if (t - lastLive > 200) { updateLive(); lastLive = t; }
+  requestAnimationFrame(frame);
+}
+
+buildTypePicker(); buildTuning(); updateExport(); loadPreset('room'); resize();
+requestAnimationFrame(frame);
+window.compassLab = { state, swiftSource, voiceParams, att }; // for debugging in the console
+})();
+</script>
+</body>
+</html>

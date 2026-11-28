@@ -1,0 +1,15 @@
+node_modules/
+.DS_Store
+*.log
+xcuserdata/
+DerivedData/
+*.xcuserstate
+ios/build/
+.env
+backend/.env
+backend/.venv/
+backend/debug_shots/
+backend/logs/
+backend/verify_frames/
+__pycache__/
+*.pyc

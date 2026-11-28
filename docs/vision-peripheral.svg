@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480" role="img" aria-labelledby="title desc">
+  <title id="title">Peripheral vision through sound</title>
+  <desc id="desc">Top view of a person wearing Compass Glasses. The depth sensor sees a wedge ahead, up to about 5 metres. A chair front-right and stairs down front-left are in view and each plays a sound from its own direction. A box to the left is out of view but remembered, so it still sounds from the left. When the head turns, the sounds stay where the things are.</desc>
+  <style>
+    svg { --bg:#ffffff; --ink:#1c1c1e; --muted:#5d6066; --line:#d6d3cc; --fov:rgba(31,79,209,.08); --fovline:rgba(31,79,209,.35); --accent:#1f4fd1; --drop:#c4302b; --object:#08795a; --head:#eceae5; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg:#0d1117; --ink:#e6e6ea; --muted:#a4a6ad; --line:#3a3a42; --fov:rgba(143,177,255,.10); --fovline:rgba(143,177,255,.40); --accent:#8fb1ff; --drop:#ff7a70; --object:#4fd6a8; --head:#2a2a31; }
+    }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink); }
+    .h { font-size: 22px; font-weight: 700; }
+    .sub { font-size: 14px; fill: var(--muted); }
+    .lbl { font-size: 14px; font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+    .note { font-size: 13px; fill: var(--muted); paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+    .ray { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 5; fill: none; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+
+  <rect width="800" height="480" fill="var(--bg)"/>
+
+  <text class="h" x="32" y="40">Peripheral vision through sound</text>
+  <text class="sub" x="32" y="64">Top view. The glasses look ahead, and every hazard sounds from where it really is.</text>
+
+  <!-- Sensor view -->
+  <path d="M400 362 L239.4 132.6 A280 280 0 0 1 560.6 132.6 Z" fill="var(--fov)" stroke="var(--fovline)" stroke-width="1.5"/>
+  <text class="note" x="400" y="122" text-anchor="middle">Depth sensor view, up to about 5 m</text>
+
+  <!-- Rays from the listener to each sounding hazard -->
+  <line class="ray" x1="400" y1="362" x2="470" y2="232"/>
+  <line class="ray" x1="400" y1="362" x2="330" y2="198"/>
+  <line class="ray" x1="382" y1="378" x2="214" y2="340"/>
+
+  <!-- Chair in view, front-right -->
+  <rect x="459" y="209" width="24" height="24" rx="4" fill="var(--object)"/>
+  <text class="lbl" x="496" y="218">Chair in your path</text>
+  <text class="note" x="496" y="236">sounds from front-right</text>
+
+  <!-- Stairs down in view, front-left -->
+  <g fill="var(--drop)">
+    <rect x="306" y="168" width="48" height="6" rx="2"/>
+    <rect x="306" y="179" width="48" height="6" rx="2" opacity=".75"/>
+    <rect x="306" y="190" width="48" height="6" rx="2" opacity=".5"/>
+  </g>
+  <text class="lbl" x="294" y="180" text-anchor="end">Stairs down</text>
+  <text class="note" x="294" y="198" text-anchor="end">always plays</text>
+
+  <!-- Remembered obstacle, out of view on the left -->
+  <rect x="178" y="326" width="28" height="28" rx="4" fill="none" stroke="var(--object)" stroke-width="2.5" stroke-dasharray="5 4"/>
+  <text class="lbl" x="192" y="380" text-anchor="middle">Out of view, remembered</text>
+  <text class="note" x="192" y="398" text-anchor="middle">still sounds from your left</text>
+
+  <!-- Listener wearing Compass Glasses -->
+  <circle cx="400" cy="382" r="20" fill="var(--head)" stroke="var(--ink)" stroke-width="1.5"/>
+  <path d="M376 366 L424 366" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M378 366 L378 394 M422 366 L422 394" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="373" y="378" width="7" height="12" rx="2" fill="var(--accent)"/>
+  <rect x="420" y="378" width="7" height="12" rx="2" fill="var(--accent)"/>
+  <circle cx="400" cy="362" r="4" fill="var(--accent)"/>
+
+  <!-- Head turn -->
+  <path d="M432.6 360.1 A40 40 0 0 1 437.6 395.7" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrow)"/>
+  <text class="lbl" x="454" y="374">Turn your head:</text>
+  <text class="note" x="454" y="392">sounds stay where things are</text>
+
+  <text class="note" x="400" y="428" text-anchor="middle">You, wearing Compass Glasses</text>
+  <text class="sub" x="400" y="460" text-anchor="middle">Open-ear speakers in the arms play each hazard in 3D. Your ears stay open to traffic and voices.</text>
+</svg>
