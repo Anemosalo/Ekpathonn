@@ -30,7 +30,7 @@ Compass works **alongside the white cane**. It does not replace it.
 | **Direction** = angle | The sound comes from the hazard's direction |
 | **Pulse rate** = distance | The closer you get, the faster the pulses, like a car's parking sensor |
 
-- **Silent by default.** Only what is in your path and getting closer, what is new, and drops. Never more than 3 sounds at once. Walls you walk past stay silent.
+- **Silent by default.** Only what is in your path and getting closer, what is new, and drops. One hazard sound at a time, the most urgent: a drop wins, unless an object is less than 1 m away in your path and the drop is off to the side. Spoken warnings for steps and stairs play on top. Walls you walk past stay silent.
 - **On request.** A quick scan of everything around, mute, and *"τι είναι αυτό;"*. The AI says *what* something is. It never gives directions.
 - **Ears open.** Open-ear audio, so the user still hears traffic and voices.
 - **Offline safety.** Hazard sounds work without a connection. Only the AI needs one, and it can never silence stairs or a deep drop.
