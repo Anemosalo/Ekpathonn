@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440">
+  <defs>
+    <linearGradient id="danger" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E5566B" stop-opacity="0.05"/>
+      <stop offset="0.35" stop-color="#E5566B" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#E5566B" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Head-and-chest zone the cane never reaches (1.05–1.85 m) -->
+  <rect x="205" y="66" width="490" height="136" rx="12" fill="url(#danger)"/>
+
+  <!-- Tree: canopy, trunk, low branch at head height -->
+  <g fill="#6F8F6A">
+    <ellipse cx="640" cy="18" rx="120" ry="44"/>
+    <ellipse cx="560" cy="34" rx="70" ry="30"/>
+    <ellipse cx="730" cy="40" rx="80" ry="34"/>
+  </g>
+  <g fill="#86A67F">
+    <ellipse cx="610" cy="8" rx="80" ry="28"/>
+    <ellipse cx="700" cy="20" rx="60" ry="24"/>
+  </g>
+  <path d="M600,380 C606,300 608,210 604,130 C602,90 604,50 608,20 L630,20 C626,60 626,104 628,150 C630,230 632,310 636,380 Z" fill="#6B5446"/>
+  <path d="M606,60 C540,70 470,86 400,98 C360,104 330,108 296,112 L297,117 C334,115 366,112 402,107 C470,97 540,84 606,80 Z" fill="#6B5446"/>
+  <g stroke="#6B5446" stroke-linecap="round" fill="none">
+    <path d="M470,92 C462,80 452,72 440,66" stroke-width="5"/>
+    <path d="M405,102 C400,112 392,122 380,130" stroke-width="4"/>
+    <path d="M352,107 C344,100 336,96 326,94" stroke-width="3.5"/>
+    <path d="M530,82 C528,96 524,106 516,114" stroke-width="4"/>
+  </g>
+  <g fill="#6F8F6A">
+    <ellipse cx="300" cy="108" rx="16" ry="8" transform="rotate(-20 300 108)"/>
+    <ellipse cx="322" cy="92" rx="14" ry="7" transform="rotate(25 322 92)"/>
+    <ellipse cx="376" cy="134" rx="15" ry="8" transform="rotate(40 376 134)"/>
+    <ellipse cx="392" cy="126" rx="12" ry="6" transform="rotate(-30 392 126)"/>
+    <ellipse cx="436" cy="64" rx="16" ry="8" transform="rotate(30 436 64)"/>
+    <ellipse cx="512" cy="118" rx="14" ry="7" transform="rotate(50 512 118)"/>
+    <ellipse cx="560" cy="74" rx="18" ry="9" transform="rotate(-10 560 74)"/>
+  </g>
+  <g fill="#86A67F">
+    <ellipse cx="314" cy="118" rx="13" ry="6" transform="rotate(30 314 118)"/>
+    <ellipse cx="346" cy="102" rx="12" ry="6" transform="rotate(-25 346 102)"/>
+    <ellipse cx="452" cy="74" rx="12" ry="6" transform="rotate(-20 452 74)"/>
+    <ellipse cx="524" cy="106" rx="11" ry="5" transform="rotate(-40 524 106)"/>
+  </g>
+
+  <!-- Where the head meets the branch -->
+  <path d="M202,104 L282,112" stroke="#E5566B" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <circle cx="300" cy="113" r="24" fill="none" stroke="#E5566B" stroke-width="2" opacity="0.35"/>
+  <circle cx="300" cy="113" r="14" fill="none" stroke="#E5566B" stroke-width="2.5"/>
+
+  <!-- Pavement -->
+  <rect x="0" y="380" width="900" height="16" fill="#CBBFDD"/>
+  <rect x="0" y="396" width="900" height="44" fill="#8C78B0"/>
+  <g stroke="#A897C4" stroke-width="2">
+    <line x1="90" y1="380" x2="90" y2="396"/>
+    <line x1="210" y1="380" x2="210" y2="396"/>
+    <line x1="330" y1="380" x2="330" y2="396"/>
+    <line x1="450" y1="380" x2="450" y2="396"/>
+    <line x1="570" y1="380" x2="570" y2="396"/>
+    <line x1="690" y1="380" x2="690" y2="396"/>
+    <line x1="810" y1="380" x2="810" y2="396"/>
+  </g>
+  <line x1="0" y1="380" x2="900" y2="380" stroke="#3B2B61" stroke-width="2"/>
+
+  <!-- Cane sweep on the ground and its ~1 m reach -->
+  <ellipse cx="345" cy="381" rx="46" ry="6" fill="#3B2B61" opacity="0.2"/>
+  <g stroke="#FFFFFF" stroke-width="1.5" opacity="0.9">
+    <line x1="206" y1="414" x2="345" y2="414"/>
+    <line x1="206" y1="408" x2="206" y2="420"/>
+    <line x1="345" y1="408" x2="345" y2="420"/>
+  </g>
+
+  <!-- Person walking with a white cane: a student with a backpack -->
+  <ellipse cx="182" cy="382" rx="58" ry="5" fill="#3B2B61" opacity="0.18"/>
+
+  <!-- far arm, swinging back -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M162,152 C156,170 152,184 150,198" stroke="#3B2B61" stroke-width="16"/>
+    <path d="M150,198 C148,210 146,220 145,228" stroke="#3B2B61" stroke-width="13"/>
+  </g>
+  <ellipse cx="144" cy="234" rx="6" ry="8" fill="#A9705A"/>
+
+  <!-- backpack -->
+  <path d="M152,146 C140,148 133,160 133,176 L134,212 C134,220 140,224 148,224 L158,224 Z" fill="#6B4FA0"/>
+  <path d="M137,196 L156,196" stroke="#55408A" stroke-width="2"/>
+
+  <!-- far leg, pushing off -->
+  <path d="M152,236 L176,240 C172,262 166,286 161,306 C155,326 146,346 138,365 L121,359 C129,340 136,320 140,300 C144,280 148,258 152,236 Z" fill="#2E2548"/>
+  <path d="M121,352 L138,359 C146,365 152,371 157,377 L157,381 L133,381 C125,376 119,366 121,352 Z" fill="#17111F"/>
+
+  <!-- near leg, stepping forward -->
+  <path d="M166,236 L193,236 C199,260 205,282 208,302 C211,322 214,346 216,368 L200,370 C197,348 191,326 186,306 C180,286 171,262 166,236 Z" fill="#3A2F5C"/>
+  <path d="M197,362 L217,361 C228,365 237,371 241,378 L241,381 L196,381 Z" fill="#17111F"/>
+  <path d="M199,377 L241,377" stroke="#3B3349" stroke-width="2"/>
+
+  <!-- jacket -->
+  <path d="M156,142 C164,134 186,134 194,142 C199,160 197,190 193,214 L191,248 L150,248 C148,222 147,184 150,162 C151,153 153,147 156,142 Z" fill="#4B3A7A"/>
+  <path d="M187,152 L190,246" stroke="#3B2B61" stroke-width="1.5"/>
+  <path d="M151,240 L191,240" stroke="#3B2B61" stroke-width="2" opacity="0.6"/>
+  <!-- backpack strap -->
+  <path d="M164,140 C172,160 173,188 166,214" stroke="#2E2250" stroke-width="5" fill="none" stroke-linecap="round"/>
+
+  <!-- neck and head -->
+  <path d="M171,116 L184,116 L183,141 L170,141 Z" fill="#B57A5C"/>
+  <path d="M168,138 L180,150 L188,138 Z" fill="#6B5A9A"/>
+  <path d="M163,100 C163,86 172,80 182,80 C193,80 199,88 199,99 L203,107 L199,109 L199,113 C199,120 192,124 184,124 C172,124 163,114 163,100 Z" fill="#C98E6E"/>
+  <ellipse cx="173" cy="104" rx="4" ry="6" fill="#A9705A"/>
+  <path d="M161,104 C158,86 168,77 182,77 C192,77 199,82 200,92 L188,90 C180,89 175,93 172,100 L170,112 C165,113 162,110 161,104 Z" fill="#1E1533"/>
+  <!-- dark glasses -->
+  <path d="M175,97 L188,96" stroke="#111018" stroke-width="2"/>
+  <rect x="186" y="93" width="15" height="9" rx="3" fill="#111018"/>
+
+  <!-- the cane: white shaft, red tip -->
+  <line x1="214" y1="226" x2="345" y2="379" stroke="#3B2B61" stroke-width="8" stroke-linecap="round"/>
+  <line x1="214" y1="226" x2="327" y2="358" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <line x1="327" y1="358" x2="344" y2="378" stroke="#D23B3B" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- near arm holding the cane -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M184,150 C190,166 194,182 197,196" stroke="#4B3A7A" stroke-width="17"/>
+    <path d="M197,196 C202,206 206,214 209,220" stroke="#4B3A7A" stroke-width="15"/>
+  </g>
+  <path d="M203,218 L213,214" stroke="#3B2B61" stroke-width="3" stroke-linecap="round"/>
+  <path d="M207,221 C210,216 219,217 222,223 C224,229 221,235 215,236 C209,236 205,230 207,221 Z" fill="#C98E6E"/>
+</svg>
