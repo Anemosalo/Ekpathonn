@@ -17,11 +17,17 @@ export type Views = {
 export type Shot = {
   lin: number; // 0 assembled .. 1 exploded
   exposure?: number;
+  bg?: number; // the blue backdrop's brightness, 0..1
   alpha?: Record<string, number>; // per part, 1 = normal, ~0.15 = dimmed
   glow?: Record<string, number>;
   fx?: { fwd?: number; down?: number; rings?: number; fwdReach?: number; downReach?: number };
   cam: Cam;
-  marks?: { alpha: number; items: [key: string, n: number, dx: number, dy: number][] };
+  // numbered markers on the exploded hold; draw: 0..1, how far each one has drawn on
+  marks?: { alpha: number; items: [key: string, n: number, name: string, draw: number][] };
+  // a close-up's leader: from the part to the frame-side end of the rule over its callout, at `to`
+  lead?: { key: string; to: [number, number]; q: number; alpha: number; color: string };
+  // a point of light on a part
+  glint?: { key: string; alpha: number; color: string; size?: number };
 };
 
 type SceneWindow = Window & {

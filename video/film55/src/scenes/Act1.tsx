@@ -4,13 +4,13 @@ import { EchoScene } from "../components/EchoScene";
 import { C } from "../theme";
 import { HALL } from "../timeline";
 
-// Act 1: the hall walk, split screen to the end. "What you see" on the left is the Blender
-// render: hall.mp4 up to render frame END_LEFT.from, then hall_end.mp4, the same camera
-// rendered again for the last seconds (hall.mp4 wiped its left view away there; see
-// ../../hall/render_end.sh). "What they hear" on the right is drawn live (EchoScene).
-// The divider, the titles and the legend are drawn here as ../../hall/composite.py drew
-// them. On a stairs beep, one white ring sweeps out over both halves and washes Act 1 to
-// dark, and the glasses (Act 2) light up out of it. The sound is hall.mp4's own.
+// Act 1: the hall walk, split screen. "What you see" on the left is the Blender render
+// (hall_end.mp4: the left view on its own, full frame; see ../../hall/render_end.sh).
+// "What they hear" on the right is drawn live (EchoScene). The divider, the titles and the
+// legend are drawn here as ../../hall/composite.py drew them.
+// Into Act 2, sound takes over: the divider slides left until the sound pane fills the
+// frame, then the pane pulls together into one point of light, which Act 2 picks up as the
+// glint on the glasses' forward sensor. The sound is hall.mp4's own, untouched.
 
 const W = 1920;
 const H = 1080;
@@ -21,12 +21,18 @@ const ease = (a: number) => {
   return t * t * (3 - 2 * t);
 };
 
-// hall_end.mp4: render frames from..to of the left ("real") view, full frame, 30 fps.
-const END_LEFT = { from: 348, to: 429, switchAt: 352 };
-// The closing wave: it sets off on the stairs beep at render frame 400, from the divider.
-const WAVE = { at: 400, dur: 0.7, cx: HALF_W, cy: 640 };
-// far enough that the mask's soft edge (320 px) has passed every corner when the wave ends
-const WAVE_REACH = Math.hypot(HALF_W, WAVE.cy) + 360;
+// hall_end.mp4: render frames from..to of the left ("real") view, 30 fps.
+const LEFT = { from: 196, to: 429 };
+
+// The hand-over to Act 2, in seconds from the start of Act 1. It sets off on the stairs
+// beep at render frame 400.
+export const HANDOVER = {
+  slide: [400 / HALL.fps - HALL.srcIn, 0.5], // the divider slides left: [start, length]
+  gather: [7.2, 0.32], // the pane pulls together into the point
+  // Where the point lands: the forward sensor on screen in Act 2's first frames
+  // (film.html draws the glint on the sensor itself; this only has to meet it).
+  point: [759, 541],
+} as const;
 
 const HELVETICA = 'Helvetica, Arial, sans-serif';
 const LEGEND: [keyof typeof DOT, string][] = [
@@ -40,13 +46,12 @@ const DOT = { drop: "rgb(255,60,50)", object: "rgb(255,160,40)", wall: "rgb(90,1
 // view on the left half, so the full-frame render sits half a pane to the left.
 const SeeFrame: React.FC<{ i: number; opacity: number }> = ({ i, opacity }) => {
   const { fps } = useVideoConfig();
-  const late = i >= END_LEFT.switchAt;
-  const idx = late ? Math.min(END_LEFT.to, i) - END_LEFT.from : Math.min(HALL.frames - 1, Math.max(0, i));
+  const idx = Math.min(LEFT.to, Math.max(LEFT.from, i)) - LEFT.from;
   return (
-    <div style={{ position: "absolute", left: late ? -HALF_W / 2 : 0, top: 0, width: W, height: H, opacity }}>
+    <div style={{ position: "absolute", left: -HALF_W / 2, top: 0, width: W, height: H, opacity }}>
       <Freeze frame={0}>
         <OffthreadVideo
-          src={staticFile(late ? "hall_end.mp4" : "hall.mp4")}
+          src={staticFile("hall_end.mp4")}
           trimBefore={Math.round((idx / HALL.fps) * fps)}
           muted
           style={{ width: W, height: H }}
@@ -98,17 +103,15 @@ const Title: React.FC<{ text: string; cx: number; opacity: number }> = ({ text, 
     </div>
   ) : null;
 
-const Labels: React.FC<{ p: number }> = ({ p }) => {
+// slide: 0 split screen .. 1 the sound pane fills the frame.
+const Labels: React.FC<{ p: number; slide: number }> = ({ p, slide }) => {
   const title = ease((p - 50) / 20);
-  const legend = (220 / 255) * ease((p - 60) / 20);
-  // hall.mp4 has "WHAT YOU SEE" baked in; the late render doesn't, so it's drawn here as
-  // soon as any of the blend comes from the late render.
-  const late = tapsAt(p).reduce((s, [i, w]) => s + (i >= END_LEFT.switchAt ? w : 0), 0);
+  const legend = (220 / 255) * ease((p - 60) / 20) * (1 - ease(slide / 0.6));
   return (
     <>
-      {/* full strength over the blend: the baked title underneath is the same text in the same place */}
-      <Title text="WHAT YOU SEE" cx={HALF_W / 2} opacity={late > 0 ? title : 0} />
-      <Title text="WHAT THEY HEAR" cx={HALF_W * 1.5} opacity={title} />
+      <Title text="WHAT YOU SEE" cx={HALF_W / 2} opacity={title * (1 - ease(slide / 0.25))} />
+      {/* it rides to the centre with the pane, and is gone before the pane gathers */}
+      <Title text="WHAT THEY HEAR" cx={HALF_W * (1.5 - 0.5 * slide)} opacity={title * (1 - ease((slide - 0.75) / 0.25))} />
       {legend > 0 ? (
         <div
           style={{
@@ -146,48 +149,72 @@ const Labels: React.FC<{ p: number }> = ({ p }) => {
 export const Act1: React.FC<{ dur: number }> = ({ dur }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const x = HALL.xfadeOut * fps;
-  const p = (HALL.srcIn + frame / fps) * HALL.fps; // position in render frames
-  // The closing wave: 0 before it sets off, 1 once it has left the frame.
-  const waveFrom = (WAVE.at / HALL.fps - HALL.srcIn) * fps;
-  const u = interpolate(frame, [waveFrom, waveFrom + WAVE.dur * fps], [0, 1], { ...clamp, easing: Easing.bezier(0.25, 0.6, 0.3, 1) });
-  const R = u * WAVE_REACH;
-  // Behind the wave, Act 1 is gone: it washes to dark from the divider outwards.
-  const mask =
-    u > 0 ? `radial-gradient(circle at ${WAVE.cx}px ${WAVE.cy}px, transparent ${Math.max(0, R - 320)}px, black ${R - 10}px)` : undefined;
+  const t = frame / fps;
+  const p = (HALL.srcIn + t) * HALL.fps; // position in render frames
+  const [slideAt, slideLen] = HANDOVER.slide;
+  const [gatherAt, gatherLen] = HANDOVER.gather;
+  const [px, py] = HANDOVER.point;
+  const slide = interpolate(t, [slideAt, slideAt + slideLen], [0, 1], { ...clamp, easing: Easing.bezier(0.65, 0, 0.35, 1) });
+  const gather = interpolate(t, [gatherAt, gatherAt + gatherLen], [0, 1], { ...clamp, easing: Easing.bezier(0.5, 0, 0.9, 0.4) });
+  const dividerX = HALF_W * (1 - slide);
+  // The point of light: stairs red as the pane gathers into it, cooling to the sensor's white.
+  const glow = ease(gather / 0.6) * (1 - ease((t - gatherAt - gatherLen) / 0.2));
+  const cool = ease((t - gatherAt - gatherLen * 0.7) / 0.2);
+  const dot = `rgb(${255}, ${Math.round(60 + 180 * cool)}, ${Math.round(50 + 205 * cool)})`;
+  // the beeps fade as they did before: from just after the stairs beep, over 0.6 s
+  const fadeFrom = (slideAt + 0.1) * fps;
+  const fadeTo = Math.min(dur - HALL.xfadeOut * fps, (slideAt + 0.7) * fps);
 
   return (
     <AbsoluteFill style={{ opacity: interpolate(frame, [0, 0.3 * fps], [0, 1], clamp) }}>
-      <AbsoluteFill style={{ backgroundColor: C.bg, maskImage: mask, WebkitMaskImage: mask }}>
-        <SeeSide p={p} />
-        <div style={{ position: "absolute", left: HALF_W, top: 0, width: HALF_W, height: H, overflow: "hidden", background: "#000" }}>
-          {/* the pane shows the centre of its own full-frame view, as in composite.py */}
-          <EchoScene f={p} style={{ left: -HALF_W / 2 }} />
-        </div>
-        <div style={{ position: "absolute", left: HALF_W - 1.5, top: 0, width: 3, height: H, background: "rgba(255,255,255,0.78)" }} />
-        <Labels p={p} />
-      </AbsoluteFill>
-      {u > 0 && u < 1 ? (
+      {gather < 1 ? (
+        <AbsoluteFill
+          style={{
+            backgroundColor: C.bg,
+            transformOrigin: `${px}px ${py}px`,
+            scale: String(1 - gather),
+            opacity: 1 - ease((gather - 0.55) / 0.45),
+          }}
+        >
+          <SeeSide p={p} />
+          <div style={{ position: "absolute", left: dividerX, top: 0, width: W - dividerX, height: H, overflow: "hidden", background: "#000" }}>
+            {/* the pane shows the centre of its own full-frame view, as in composite.py, and all of it once it fills the frame */}
+            <EchoScene f={p} style={{ left: (-HALF_W / 2) * (1 - slide) }} />
+          </div>
+          <div
+            style={{
+              position: "absolute",
+              left: dividerX - 1.5,
+              top: 0,
+              width: 3,
+              height: H,
+              background: "rgba(255,255,255,0.78)",
+              opacity: 1 - ease((slide - 0.8) / 0.2),
+            }}
+          />
+          <Labels p={p} slide={slide} />
+        </AbsoluteFill>
+      ) : null}
+      {glow > 0 ? (
         <div
           style={{
             position: "absolute",
-            left: WAVE.cx - R,
-            top: WAVE.cy - R,
-            width: 2 * R,
-            height: 2 * R,
+            left: px - 90,
+            top: py - 90,
+            width: 180,
+            height: 180,
             borderRadius: "50%",
-            border: "2px solid rgba(240,244,250,0.95)",
-            boxShadow: "0 0 28px 6px rgba(200,220,255,0.5), inset 0 0 90px 10px rgba(200,220,255,0.16)",
-            boxSizing: "border-box",
-            opacity: 1 - ease((u - 0.8) / 0.2),
+            background: `radial-gradient(circle, ${dot} 0%, ${dot} 3%, rgba(255,255,255,0) 62%)`,
+            opacity: glow,
+            mixBlendMode: "screen",
+            scale: String(0.35 + 0.65 * (1 - ease(gather))),
           }}
         />
       ) : null}
       <Audio
         src={staticFile("hall.mp4")}
         trimBefore={Math.round(HALL.srcIn * fps)}
-        // the beeps stop with the wave
-        volume={(f) => interpolate(f, [0, 0.2 * fps, waveFrom + 0.1 * fps, Math.min(dur - x, waveFrom + WAVE.dur * fps)], [0, 1, 1, 0], clamp)}
+        volume={(f) => interpolate(f, [0, 0.2 * fps, fadeFrom, fadeTo], [0, 1, 1, 0], clamp)}
       />
     </AbsoluteFill>
   );

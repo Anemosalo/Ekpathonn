@@ -1,5 +1,5 @@
 import { Composition, Folder } from "remotion";
-import { Film, FILM_DURATION } from "./Film";
+import { Acts12, ACTS12_DURATION, Film, FILM_DURATION } from "./Film";
 import { Act1 } from "./scenes/Act1";
 import { Act2 } from "./scenes/Act2";
 import { ACT2_DUR, LAYOUT } from "./timeline";
@@ -11,6 +11,14 @@ export const RemotionRoot: React.FC = () => {
         id="Compass55"
         component={Film}
         durationInFrames={FILM_DURATION}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="Acts12"
+        component={Acts12}
+        durationInFrames={ACTS12_DURATION}
         fps={60}
         width={1920}
         height={1080}

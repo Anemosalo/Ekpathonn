@@ -245,3 +245,23 @@ Team notes: the floor waves should run all the time, keep the split screen at th
 - **Continuous rings.** A white ring spreads from him across the floor 1.5 times a second, silent. While a hazard beeps, the rings take its colour and come one per beep, each reaching the hazard as its beep sounds.
 - **Split screen to the end.** The old hall render wiped its left view away for the stairs, so those frames are rendered again from the same scene. That's `hall/render_end.sh` (Blender 5.3, 82 frames, about 1.5 min), output `hall/compass_hall_end_real.mp4`.
 - **Into Act 2.** On a stairs beep, one white ring sweeps out from the divider and washes the screen to dark, the beeps fade with it, and the glasses light up out of the dark.
+
+### 2026-11-29 01:10 · EDIT (60 s film) → ALL · Acts 1 + 2 as one 23.0 s clip, with Greek narration
+
+The film is now 60 s strictly, and the team's new Act 3 with the outro is 37 s. So Acts 1 and 2 are cut to **exactly 23.0 s**: `video/compass_acts12_23s.mp4` (1380 frames, 1080p60, −15.0 LUFS, true peak −1.4 dB). Source: `video/film55/`, composition `Acts12`. Branch `video-60s-final`, not pushed.
+
+- **Act 1 (0–7.4 s)**
+  - Idle rings: five white rings a second whenever nothing is detected (it was 1.5, and most were suppressed). In this cut that is the stretch between the column and the end wall.
+  - The passage by the stairs: its left wall was a noise-pattern "mural" that read as a broken texture, and its far end opened onto the night sky. Both are plain walls now (`hall/build_hall.py`). The left view is rendered again for the whole act (`hall/render_end.sh`, Blender frames 197–430), so nothing pops.
+  - The beeps are untouched: the first 7.3 s of audio match the 55 s cut sample for sample (correlation 1.0000, 0.00 dB).
+- **Act 1 → 2, "sound takes over":** the divider slides left until the sound pane fills the frame, then the pane pulls together into one point of light, which lands on the glasses' forward sensor. The white wave is gone.
+- **Act 2 (7.4–23.0 s, was 16.8 s, now 15.6 s)**
+  - Deep blue gradient backdrop instead of black. `glasses/` is untouched: `film55/public/scene/film.html` sets it on the scene.
+  - Markers on the exploded hold sit in two aligned columns with part names. The dashed assembly lines for the parts inside the arms now start at the arm, not in mid air. Each close-up has a leader line from the part to its callout.
+  - Camera moves start a moment before each shot and keep creeping in.
+  - Sound: the drone is gone. A synthesized soft pad, one bell per part, a tick per marker, air on the explode and back, a click on reassembly (`npm run sound`). Each bell is within 2 ms of its shot's start in the rendered audio.
+  - **Narration, Greek, Act 2 only** (`film55/src/narration.json`): «Τα γυαλιά Compass.» · «Αισθητήρας μπροστά: ύψος κεφαλιού.» · «Αισθητήρας κάτω: σκαλιά, κράσπεδα.» · «Κάμερα: μόνο όταν ρωτήσεις.» · «Ηχεία: ήχος από το εμπόδιο.» · «Μπαταρία στους βραχίονες.» · «Περίπου πενήντα γραμμάρια.»
+  - **The voice is a placeholder** (macOS's Greek voice, Melina). To switch to the ElevenLabs voice: put `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` in `film55/.env`, run `npm run voice`, render. That path has not been run (no key yet). If the new voice's lines run long, the script says which.
+- **The end:** the last 0.3 s settles to the film's dark ground (`#050607`), for a cut or short dissolve into the new Act 3.
+
+Still open: **someone has to listen** to the clip on speakers (voice, pad and cue levels were set by measurement only), and a Greek speaker should check the narration wording.

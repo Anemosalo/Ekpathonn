@@ -11,41 +11,60 @@ import {
 } from "remotion";
 import { Caption } from "../components/Caption";
 import { GlScene, type Cam, type Shot, type Views } from "../components/GlScene";
-import { PartCallout } from "../components/PartCallout";
+import { CALLOUT, PartCallout } from "../components/PartCallout";
+import NARRATION from "../narration.json";
 import { C } from "../theme";
 import { ACT2_DUR } from "../timeline";
 
 // Act 2: the Compass Glasses as an exploded-view product video, rendered live from
 // ../glasses/scene/explode.js. Whole product -> it comes apart -> numbered hold ->
-// one close-up per part (the rest dimmed) -> back together. No iPhone.
+// one close-up per part (the rest dimmed) -> back together.
+// It opens on the point of light Act 1 leaves on the forward sensor, and ends on the
+// film's dark ground, ready for a cut or a short dissolve into Act 3.
+// Every sound is placed from the same times as the picture (SHOTS, PARTS, MARKS_AT below).
 
-// Shot boundaries, in seconds from the start of Act 2.
+// Shot boundaries, in seconds from the start of Act 2. Each close-up lasts as long as its
+// narration line (src/narration.json: `at` is a breath after the shot starts, `until` is
+// where the shot ends; `npm run voice` says when a line runs past it).
 export const SHOTS = {
-  hero: [0, 1.4],
-  explode: [1.4, 3.4],
-  hold: [3.4, 4.6],
-  fwd: [4.6, 6.6],
-  down: [6.6, 8.6],
-  cam: [8.6, 10.3],
-  arm: [10.3, 14.3], // speakers, then battery and electronics: the earpiece gets the longest beat
-  armSwitch: 12.65, // inside the arm shot: focus moves from the speakers to the electronics
-  together: [14.3, 15.7],
-  end: [15.7, ACT2_DUR],
+  hero: [0, 1.0],
+  explode: [1.0, 2.5],
+  hold: [2.5, 3.2],
+  fwd: [3.2, 5.6],
+  down: [5.6, 8.3],
+  cam: [8.3, 10.3],
+  arm: [10.3, 13.6], // speakers, then battery and electronics, in one held view
+  armSwitch: 12.2, // inside the arm shot: focus moves from the speakers to the electronics
+  together: [13.6, 14.6],
+  end: [14.6, ACT2_DUR],
 } as const;
+const SETTLE = 0.3; // the last moment: everything settles to the dark ground
+
+// The five parts: when each one's close-up starts and ends. Its cue sounds at `from`;
+// its callout, leader line and narration follow a breath later.
+type Part = { n: number; key: string; from: number; to: number; name: string; does: string; color: string; side?: "right" };
+export const PARTS: Part[] = [
+  { n: 1, key: "fwd", from: SHOTS.fwd[0], to: SHOTS.fwd[1], name: "Forward depth sensor", does: "Sees chest and head height, where the cane can’t reach", color: C.wall },
+  { n: 2, key: "down", from: SHOTS.down[0], to: SHOTS.down[1], name: "Downward depth sensor", does: "Finds steps, curbs and drops ahead of your feet", color: C.drop, side: "right" },
+  { n: 3, key: "cam", from: SHOTS.cam[0], to: SHOTS.cam[1], name: "Camera", does: "Used only when you ask the AI what something is", color: C.ink },
+  { n: 4, key: "spk", from: SHOTS.arm[0], to: SHOTS.armSwitch, name: "Open-ear speakers", does: "Each warning plays from the hazard’s direction. Ears stay open.", color: C.wall },
+  { n: 5, key: "bat", from: SHOTS.armSwitch, to: SHOTS.arm[1], name: "Battery and electronics", does: "In the arms, off the nose", color: C.ink },
+];
+const BREATH = 0.1; // the callout comes in this long after the part's cue
+const calloutOf = (p: Part) => [p.from + BREATH, p.to - 0.1] as const;
+
+// Exploded-hold markers: the same five parts, drawn on one after another.
+const MARK_NAMES = ["Forward sensor", "Downward sensor", "Camera", "Speakers", "Battery"];
+export const MARKS_AT = { first: 2.05, step: 0.13, draw: 0.5, out: [3.1, 3.35] } as const;
+// when each marker's numbered ring lands (its tick sounds here)
+const markLands = (i: number) => MARKS_AT.first + i * MARKS_AT.step + MARKS_AT.draw * 0.75;
 
 // Inside the right arm (the scene's own "arm internals" still).
 const ARM: Cam = { tg: [7.8, -0.7, -5.6], dir: [-0.9, 0.36, 0.25], d: 16.5 };
-// Exploded-hold markers: [part, number, leader dx, leader dy] in pixels.
-const MARKS: NonNullable<Shot["marks"]>["items"] = [
-  ["fwd", 1, -70, -60],
-  ["down", 2, -80, 50],
-  ["cam", 3, 70, -60],
-  ["spk", 4, 80, -50],
-  ["bat", 5, 80, 55],
-];
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const inOut = Easing.bezier(0.65, 0, 0.35, 1);
+const glide = Easing.bezier(0.6, 0, 0.2, 1); // camera moves: a soft start, a long settle
 const ease3 = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 const win = (t: number, a: number, b: number, c: number, d: number) =>
   Math.min(interpolate(t, [a, b], [0, 1], clamp), interpolate(t, [c, d], [1, 0], clamp));
@@ -65,7 +84,7 @@ const mixCam = (a: Cam, b: Cam, u: number): Cam => {
 const linAt = (t: number) =>
   interpolate(
     t,
-    [SHOTS.explode[0], SHOTS.explode[1], SHOTS.together[0] + 0.3, SHOTS.together[1]],
+    [SHOTS.explode[0], SHOTS.explode[1], SHOTS.together[0] + 0.2, SHOTS.together[1]],
     [0, 1, 1, 0],
     clamp,
   );
@@ -74,7 +93,7 @@ const linAt = (t: number) =>
 const overview = (v: Views, t: number, lin: number): Cam => {
   const E = ease3(lin);
   const az =
-    (interpolate(t, [0, SHOTS.hold[1]], [-8, 12], { ...clamp, easing: Easing.bezier(0.33, 0, 0.3, 1) }) +
+    (interpolate(t, [0, SHOTS.hold[1] + 0.6], [-8, 12], { ...clamp, easing: Easing.bezier(0.33, 0, 0.3, 1) }) +
       interpolate(t, [SHOTS.together[0], SHOTS.end[1]], [0, -8], { ...clamp, easing: inOut })) *
     (Math.PI / 180);
   const [x, y, z] = v.overview.dir;
@@ -89,16 +108,29 @@ const overview = (v: Views, t: number, lin: number): Cam => {
   };
 };
 
-// One camera move at a time; the camera holds still while a callout is up.
+// The camera never stands still: each close-up keeps creeping in while its callout is up,
+// and each move sets off a moment before its shot, as the focus starts to change.
+const LEAD = 0.1; // seconds a move (and the focus change) starts ahead of its shot
+const MOVE = 0.95; // seconds a move takes
+const creep = (view: Cam, t: number, from: number, to: number): Cam => ({
+  ...view,
+  d: view.d * (1 - 0.05 * interpolate(t, [from - LEAD, to + MOVE], [0, 1], clamp)),
+});
 const cameraAt = (v: Views, t: number, lin: number): Cam => {
-  const move = (a: Cam, b: Cam, t0: number, len: number) =>
-    mixCam(a, b, interpolate(t, [t0, t0 + len], [0, 1], { ...clamp, easing: inOut }));
-  if (t < SHOTS.fwd[0]) return overview(v, t, lin);
-  if (t < SHOTS.down[0]) return move(overview(v, SHOTS.fwd[0], 1), v.fwd, SHOTS.fwd[0], 0.7);
-  if (t < SHOTS.cam[0]) return move(v.fwd, v.down, SHOTS.down[0], 0.7);
-  if (t < SHOTS.arm[0]) return move(v.down, v.cam, SHOTS.cam[0], 0.6);
-  if (t < SHOTS.together[0]) return move(v.cam, ARM, SHOTS.arm[0], 0.7);
-  return mixCam(ARM, overview(v, t, lin), interpolate(t, [SHOTS.together[0], SHOTS.together[0] + 0.9], [0, 1], { ...clamp, easing: inOut }));
+  const [fwd, down, cam, arm] = [SHOTS.fwd, SHOTS.down, SHOTS.cam, SHOTS.arm];
+  const at = {
+    fwd: creep(v.fwd, t, fwd[0], fwd[1]),
+    down: creep(v.down, t, down[0], down[1]),
+    cam: creep(v.cam, t, cam[0], cam[1]),
+    arm: creep(ARM, t, arm[0], arm[1]),
+  };
+  const move = (a: Cam, b: Cam, t0: number, len = MOVE) =>
+    mixCam(a, b, interpolate(t, [t0 - LEAD, t0 - LEAD + len], [0, 1], { ...clamp, easing: glide }));
+  if (t < down[0] - LEAD) return move(overview(v, t, lin), at.fwd, fwd[0]);
+  if (t < cam[0] - LEAD) return move(at.fwd, at.down, down[0]);
+  if (t < arm[0] - LEAD) return move(at.down, at.cam, cam[0]);
+  if (t < SHOTS.together[0] - LEAD) return move(at.cam, at.arm, arm[0]);
+  return move(at.arm, overview(v, t, lin), SHOTS.together[0], 1.0);
 };
 
 const ALL = ["fwd", "down", "cam", "spk", "board", "imu", "bat", "arms", "hinges", "lenses", "frame"];
@@ -106,15 +138,15 @@ const focusMap = (lit: string[], half: string[] = []) =>
   Object.fromEntries(ALL.map((k) => [k, lit.includes(k) ? 1 : half.includes(k) ? 0.4 : 0.14]));
 const NONE = Object.fromEntries(ALL.map((k) => [k, 1]));
 
-// Which parts are lit in each stretch; changes cross-fade over 0.35 s.
+// Which parts are lit in each stretch; changes cross-fade over 0.5 s, with the camera.
 const FOCUS: [number, Record<string, number>][] = [
   [0, NONE],
-  [SHOTS.fwd[0], focusMap(["fwd"])],
-  [SHOTS.down[0], focusMap(["down"])],
-  [SHOTS.cam[0], focusMap(["cam"])],
-  [SHOTS.arm[0], focusMap(["spk"], ["bat", "board", "imu", "arms"])],
-  [SHOTS.armSwitch, focusMap(["bat", "board", "imu"], ["spk", "arms"])],
-  [SHOTS.together[0], NONE],
+  [SHOTS.fwd[0] - LEAD, focusMap(["fwd"])],
+  [SHOTS.down[0] - LEAD, focusMap(["down"])],
+  [SHOTS.cam[0] - LEAD, focusMap(["cam"])],
+  [SHOTS.arm[0] - LEAD, focusMap(["spk"], ["bat", "board", "imu", "arms"])],
+  [SHOTS.armSwitch - LEAD, focusMap(["bat", "board", "imu"], ["spk", "arms"])],
+  [SHOTS.together[0] - LEAD, NONE],
 ];
 // Focused parts (map value 1) glow softly, except in the "all lit" stretches.
 const glowOf = (m: Record<string, number>, k: string) => (m === NONE ? 0 : m[k] === 1 ? 0.5 : 0);
@@ -123,11 +155,28 @@ const focusAt = (t: number) => {
   while (i < FOCUS.length - 1 && t >= FOCUS[i + 1][0]) i++;
   const [t0, cur] = FOCUS[i];
   const prev = FOCUS[Math.max(0, i - 1)][1];
-  const u = interpolate(t, [t0, t0 + 0.35], [0, 1], { ...clamp, easing: inOut });
+  const u = interpolate(t, [t0, t0 + 0.5], [0, 1], { ...clamp, easing: inOut });
   return {
     alpha: Object.fromEntries(ALL.map((k) => [k, lerp(prev[k], cur[k], u)])),
     glow: Object.fromEntries(ALL.map((k) => [k, lerp(glowOf(prev, k), glowOf(cur, k), u)])),
   };
+};
+
+// The leader line of whichever close-up is on: from its part to the rule over its callout.
+const leadAt = (t: number): Shot["lead"] => {
+  for (const p of PARTS) {
+    const [a, b] = calloutOf(p);
+    if (t < a || t > b) continue;
+    const x = p.side === "right" ? 1920 - CALLOUT.margin : CALLOUT.margin;
+    return {
+      key: p.key,
+      to: [x, CALLOUT.rule],
+      q: interpolate(t, [a, a + 0.5], [0, 1], { ...clamp, easing: Easing.bezier(0.3, 0, 0.2, 1) }),
+      alpha: win(t, a, a + 0.12, b - 0.22, b),
+      color: p.color === C.ink ? "rgba(242,244,247,0.75)" : p.color,
+    };
+  }
+  return undefined;
 };
 
 const Glasses: React.FC = () => {
@@ -135,77 +184,99 @@ const Glasses: React.FC = () => {
   const { fps } = useVideoConfig();
   const t = frame / fps;
   const lin = linAt(t);
+  const [fwd, down, arm] = [SHOTS.fwd[0], SHOTS.down[0], SHOTS.arm[0]];
   const shot = (v: Views): Shot => {
     const { alpha, glow } = focusAt(t);
     return {
       lin,
-      exposure: interpolate(t, [0, 1.0], [0, 1], { ...clamp, easing: Easing.bezier(0.33, 0, 0.2, 1) }),
+      // the lights come up just after the point of light lands on the forward sensor
+      exposure: interpolate(t, [0.1, 1.0], [0, 1.15], { ...clamp, easing: Easing.bezier(0.33, 0, 0.2, 1) }),
+      bg: interpolate(t, [0, 0.7], [0, 1], { ...clamp, easing: inOut }),
       alpha,
       glow,
       fx: {
-        fwd: win(t, 5.0, 5.3, 6.35, 6.7),
-        fwdReach: ease3(interpolate(t, [5.0, 6.0], [0, 1], clamp)),
-        down: win(t, 7.0, 7.3, 8.35, 8.7),
-        downReach: ease3(interpolate(t, [7.0, 7.9], [0, 1], clamp)),
-        rings: win(t, 10.8, 11.1, 12.7, 13.1),
+        fwd: win(t, fwd + 0.4, fwd + 0.7, SHOTS.fwd[1] - 0.25, SHOTS.fwd[1] + 0.05),
+        fwdReach: ease3(interpolate(t, [fwd + 0.4, fwd + 1.4], [0, 1], clamp)),
+        down: win(t, down + 0.4, down + 0.7, SHOTS.down[1] - 0.25, SHOTS.down[1] + 0.05),
+        downReach: ease3(interpolate(t, [down + 0.4, down + 1.3], [0, 1], clamp)),
+        rings: win(t, arm + 0.4, arm + 0.7, SHOTS.armSwitch, SHOTS.armSwitch + 0.35),
       },
       cam: cameraAt(v, t, lin),
-      marks: { alpha: win(t, 3.5, 3.85, 4.4, 4.7), items: MARKS },
+      marks: {
+        alpha: win(t, MARKS_AT.first, MARKS_AT.first + 0.1, MARKS_AT.out[0], MARKS_AT.out[1]),
+        items: PARTS.map((p, i) => [
+          p.key,
+          p.n,
+          MARK_NAMES[i],
+          interpolate(t, [MARKS_AT.first + i * MARKS_AT.step, MARKS_AT.first + i * MARKS_AT.step + MARKS_AT.draw], [0, 1], clamp),
+        ]),
+      },
+      lead: leadAt(t),
+      glint: { key: "fwd", alpha: win(t, 0, 0.12, 0.4, 1.0), color: "rgb(255,240,255)", size: 58 },
     };
   };
-  const fadeOut = interpolate(t, [SHOTS.end[1] - 0.4, SHOTS.end[1]], [1, 0], { ...clamp, easing: inOut });
+  const settle = interpolate(t, [ACT2_DUR - SETTLE, ACT2_DUR - 0.03], [1, 0], { ...clamp, easing: inOut });
   return (
-    <AbsoluteFill style={{ opacity: fadeOut }}>
+    <AbsoluteFill style={{ opacity: settle }}>
       <GlScene t={t} shot={shot} />
     </AbsoluteFill>
   );
 };
 
+// Sound levels. The narration leads; the pad sits far under it; cues sit between.
+const VOL = { voice: 1.0, pad: 0.75, cue: 0.6, tick: 0.6, whoosh: 0.65, click: 0.7 } as const;
+
 export const Act2: React.FC = () => {
   const { fps } = useVideoConfig();
   const f = (s: number) => Math.round(s * fps);
-  const callout = (a: number, b: number) => ({ from: f(a), durationInFrames: f(b) - f(a), sec: b - a });
-  const c1 = callout(5.3, 6.55);
-  const c2 = callout(7.3, 8.55);
-  const c3 = callout(9.2, 10.25);
-  const c4 = callout(11.0, 12.6);
-  const c5 = callout(12.8, 14.25);
-  const w = callout(15.6, ACT2_DUR - 0.3);
+  const hero = { from: 0.3, to: 1.9 };
+  const weight = { from: SHOTS.together[1] - 0.3, to: ACT2_DUR - SETTLE };
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg }}>
       <Glasses />
 
-      <Sequence name="Caption · hero" from={f(0.35)} durationInFrames={f(1.55)}>
-        <Caption text="Compass Glasses" tag="concept" durationSec={1.55} />
+      <Sequence name="Caption · hero" from={f(hero.from)} durationInFrames={f(hero.to) - f(hero.from)}>
+        <Caption text="Compass Glasses" tag="concept" size={40} durationSec={hero.to - hero.from} />
       </Sequence>
-      <Sequence name="Callout 1 · forward sensor" from={c1.from} durationInFrames={c1.durationInFrames}>
-        <PartCallout n={1} name="Forward depth sensor" does="Sees chest and head height, where the cane can’t reach" color={C.wall} durationSec={c1.sec} />
-      </Sequence>
-      <Sequence name="Callout 2 · down sensor" from={c2.from} durationInFrames={c2.durationInFrames}>
-        <PartCallout n={2} name="Downward depth sensor" does="Finds steps, curbs and drops ahead of your feet" color={C.drop} side="right" durationSec={c2.sec} />
-      </Sequence>
-      <Sequence name="Callout 3 · camera" from={c3.from} durationInFrames={c3.durationInFrames}>
-        <PartCallout n={3} name="Camera" does="Used only when you ask the AI what something is" durationSec={c3.sec} />
-      </Sequence>
-      <Sequence name="Callout 4 · speakers" from={c4.from} durationInFrames={c4.durationInFrames}>
-        <PartCallout n={4} name="Open-ear speakers" does="Each warning plays from the hazard’s direction. Ears stay open." color={C.wall} durationSec={c4.sec} />
-      </Sequence>
-      <Sequence name="Callout 5 · electronics" from={c5.from} durationInFrames={c5.durationInFrames}>
-        <PartCallout n={5} name="Battery and electronics" does="Battery, Bluetooth board and motion sensor sit in the arms, off the nose" durationSec={c5.sec} />
-      </Sequence>
-      <Sequence name="Caption · weight" from={w.from} durationInFrames={w.durationInFrames}>
-        <Caption text="Target ~50 g" detail="worn all day" tag="concept" durationSec={w.sec} />
+      {PARTS.map((p) => {
+        const [a, b] = calloutOf(p);
+        return (
+          <Sequence key={p.key} name={`Callout ${p.n} · ${p.name}`} from={f(a)} durationInFrames={f(b) - f(a)}>
+            <PartCallout n={p.n} of={PARTS.length} name={p.name} does={p.does} color={p.color} side={p.side} durationSec={b - a} />
+          </Sequence>
+        );
+      })}
+      <Sequence name="Caption · weight" from={f(weight.from)} durationInFrames={f(weight.to) - f(weight.from)}>
+        <Caption text="Target ~50 g" detail="worn all day" tag="concept" size={40} durationSec={weight.to - weight.from} />
       </Sequence>
 
-      {/* the old film's Act 2 bed: a quiet drone made from the app's own sounds */}
-      <Audio
-        name="Glasses bed"
-        src={staticFile("compass_film.mp4")}
-        trimBefore={f(14.0)}
-        durationInFrames={f(ACT2_DUR)}
-        volume={(fr) => interpolate(fr, [0, f(0.6), f(ACT2_DUR - 0.45), f(ACT2_DUR)], [0, 1, 1, 0], clamp)}
-      />
+      {/* Sound: made by `npm run sound` (scripts/make-sfx.mjs) and `npm run voice` (scripts/narrate.mjs) */}
+      <Audio name="Pad" src={staticFile("sfx/pad.wav")} volume={VOL.pad} />
+      <Sequence name="Whoosh · explode" from={f(SHOTS.explode[0])}>
+        <Audio src={staticFile("sfx/whoosh_out.wav")} volume={VOL.whoosh} />
+      </Sequence>
+      {PARTS.map((p, i) => (
+        <Sequence key={`tick${p.n}`} name={`Tick · marker ${p.n}`} from={f(markLands(i))}>
+          <Audio src={staticFile(`sfx/tick${p.n}.wav`)} volume={VOL.tick} />
+        </Sequence>
+      ))}
+      {PARTS.map((p) => (
+        <Sequence key={`cue${p.n}`} name={`Cue · ${p.name}`} from={f(p.from)}>
+          <Audio src={staticFile(`sfx/cue${p.n}.wav`)} volume={VOL.cue} />
+        </Sequence>
+      ))}
+      <Sequence name="Whoosh · back together" from={f(SHOTS.together[0] + 0.1)}>
+        <Audio src={staticFile("sfx/whoosh_in.wav")} volume={VOL.whoosh} />
+      </Sequence>
+      <Sequence name="Click · assembled" from={f(SHOTS.together[1] - 0.08)}>
+        <Audio src={staticFile("sfx/click.wav")} volume={VOL.click} />
+      </Sequence>
+      {NARRATION.map((line) => (
+        <Sequence key={line.id} name={`Voice · ${line.id}`} from={f(line.at)}>
+          <Audio src={staticFile(`vo/${line.id}.wav`)} volume={VOL.voice} />
+        </Sequence>
+      ))}
     </AbsoluteFill>
   );
 };

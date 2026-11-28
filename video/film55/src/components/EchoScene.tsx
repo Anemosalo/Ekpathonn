@@ -7,7 +7,8 @@ import { C } from "../theme";
 // Act 1's sound pane ("what they hear"), drawn live by public/echo/echo.html one exact
 // frame per video frame. Everything it shows comes from the same tracks that made the
 // hall render's beeps (src/hall/track.ts), so it lands on the sound:
-// - a white ring spreads out across the floor from him 1.5 times a second, silent, all the time;
+// - while nothing is detected, a white ring spreads out across the floor from him five times
+//   a second, silent;
 // - while a hazard plays, the rings take its colour instead and come one per beep, timed
 //   to reach the hazard exactly when the beep sounds (so faster as he gets closer);
 // - a hazard shows only while it plays, and flashes with each of its beeps.
@@ -40,7 +41,7 @@ const presence = (level: number) => smooth(0.02, 0.3, level) * (0.7 + 0.3 * Math
 // One ring: a hazard's beep (k >= 0), or the idle white pulse (k = -1).
 type Ping = { k: number; start: number; reach: number; level: number; az: number };
 
-const IDLE_RATE = 1.5; // idle rings per second: the slowest beep, so idle and beeping join up
+const IDLE_RATE = 5; // idle rings per second: clearly one after another ("boom, boom, boom")
 const IDLE_STRENGTH = 0.7;
 const IDLE_COLOR = "#E9EEF6";
 
@@ -55,18 +56,14 @@ const computePings = (): Ping[] => {
     level: b.level,
     az: b.azim,
   }));
-  // The idle pulse runs all the time, except while a hazard is beeping: then its own rings
-  // take over. An idle ring is dropped when a hazard ring sets off within half a period of it,
-  // or a hazard is audible over the next 0.4 s.
+  // The idle pulse fills every quiet stretch, one white ring after another, right up to the
+  // moment a hazard is heard: an idle ring is dropped only while a hazard is audible.
   const period = FPS / IDLE_RATE;
   const audible = (fr: number) =>
     T.level.some((lv, k) => lv[fr] > 0.06 && Number.isFinite(T.dist[k][fr]));
-  const hazardStarts = out.map((p) => p.start);
   for (let t = 0; t < NF; t += period) {
-    if (hazardStarts.some((s) => Math.abs(s - t) < period * 0.5)) continue;
-    let busy = false;
-    for (let fr = Math.floor(t); fr <= Math.min(NF - 1, t + 0.4 * FPS); fr++) busy ||= audible(fr);
-    if (!busy) out.push({ k: -1, start: t, reach: Infinity, level: 0, az: 0 });
+    if (audible(Math.min(NF - 1, Math.round(t)))) continue;
+    out.push({ k: -1, start: t, reach: Infinity, level: 0, az: 0 });
   }
   return out;
 };

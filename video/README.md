@@ -5,6 +5,7 @@ The ΕΚΠΑthon demo video. **For the 3-minute pitch, play the 55-second cut** 
 | File | What |
 |---|---|
 | [compass_film_55s.mp4](compass_film_55s.mp4) | **The pitch cut, about 55 s.** 1080p60. Built in Remotion from the clips below; Act 3 uses a "what he reports" dial instead of the reconstructed map. Source and notes: [film55/](film55/README.md) |
+| [compass_acts12_23s.mp4](compass_acts12_23s.mp4) | **Acts 1 and 2 for the 60 s film, exactly 23.0 s.** 1080p60, Greek narration in Act 2 (placeholder voice). To be merged with the new 37 s Act 3. Source and notes: [film55/](film55/README.md) |
 | [compass_film.mp4](compass_film.mp4) | The full film, 1:29.7. 1080p60, a web-quality copy under 50 MB. The full-quality master (about 92 MB) is on the edit Mac: `echo-demo/film/out/compass_film.mp4`. The 55 s cut takes its Act 3 footage and sound from this file, so keep it |
 | [STORYBOARD.md](STORYBOARD.md) | The four acts, shot by shot |
 | [GLASSES_BRIEF.md](GLASSES_BRIEF.md) | The brief for the exploded glasses animation (Act 2) |

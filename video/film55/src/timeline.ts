@@ -1,3 +1,4 @@
+// The pitch cut. Acts 1 and 2 together are exactly 23.0 s (ACTS12 below).
 // The 55-second cut. All source times are in seconds of the source file.
 // Frame maths happens here once, so every scene agrees on where it starts.
 
@@ -9,7 +10,7 @@ export const sec = (s: number) => Math.round(s * FPS);
 export const HALL = { srcIn: 6.6, dur: 7.73, xfadeOut: 0.33, fps: 30, frames: 430 };
 
 // Act 2 (the exploded glasses) is rendered live from the 3D scene: see scenes/Act2.tsx.
-export const ACT2_DUR = 16.8;
+export const ACT2_DUR = 15.6;
 
 // audioIn: the old end card's pulse peaks at 85.45, i.e. 0.45 s into this card.
 export const END = { dur: 3.6, audioIn: 85.0, pulseAt: 0.45 };
@@ -23,3 +24,6 @@ export const LAYOUT = {
   act2: { from: act2From, dur: act2Dur },
   fieldFrom: act2From + act2Dur,
 };
+
+// Acts 1 + 2 on their own: the clip that gets merged with the team's new Act 3.
+export const ACTS12_DUR = act2From + act2Dur;

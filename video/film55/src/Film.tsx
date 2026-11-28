@@ -13,9 +13,26 @@ import { Act2 } from "./scenes/Act2";
 import { EndCard } from "./scenes/EndCard";
 import { FieldTest } from "./scenes/FieldTest";
 import { C } from "./theme";
-import { END, LAYOUT } from "./timeline";
+import { ACTS12_DUR, END, LAYOUT } from "./timeline";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+
+// Acts 1 and 2 on their own: the 23.0 s clip that gets merged with the team's new Act 3.
+export const ACTS12_DURATION = ACTS12_DUR;
+export const Acts12: React.FC = () => {
+  const L = LAYOUT;
+  return (
+    <AbsoluteFill style={{ backgroundColor: C.bg }}>
+      {/* ACT 2 underneath: it opens on the point of light Act 1 gathers into */}
+      <Sequence name="Exploded glasses" from={L.act2.from} durationInFrames={L.act2.dur}>
+        <Act2 />
+      </Sequence>
+      <Sequence name="Hall walk" from={L.hall.from} durationInFrames={L.hall.dur}>
+        <Act1 dur={L.hall.dur} />
+      </Sequence>
+    </AbsoluteFill>
+  );
+};
 
 export const FILM_DURATION = LAYOUT.fieldFrom + FIELD_DUR + Math.round(END.dur * 60);
 
@@ -26,15 +43,8 @@ export const Film: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg }}>
-      {/* ACT 2: the Compass Glasses as an exploded view (live 3D) */}
-      <Sequence name="Exploded glasses" from={L.act2.from} durationInFrames={L.act2.dur}>
-        <Act2 />
-      </Sequence>
-
-      {/* ACT 1: the hall walk, on top so its red stairs fade into the dark the glasses rise from */}
-      <Sequence name="Hall walk" from={L.hall.from} durationInFrames={L.hall.dur}>
-        <Act1 dur={L.hall.dur} />
-      </Sequence>
+      {/* ACTS 1 and 2: the hall walk, then the exploded glasses */}
+      <Acts12 />
 
       {/* ACT 3: Nikos tests Compass Lite */}
       <Sequence name="Real test · Nikos" from={L.fieldFrom} durationInFrames={FIELD_DUR}>
