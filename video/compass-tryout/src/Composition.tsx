@@ -1,4 +1,4 @@
-import { BasicCaptions } from "./basic-captions.element";
+import { OutlinedCaptions, geologica } from "./outlined-captions";
 import { Audio, Video } from "@remotion/media";
 import {
   AbsoluteFill,
@@ -116,13 +116,13 @@ const CarSpotlight: React.FC = () => {
         style={{
           position: "absolute",
           top: 500,
-          left: 140,
-          width: 800,
+          left: 90,
+          width: 900,
           textAlign: "center",
           backgroundColor: "#FFD400",
           color: "#111111",
-          fontFamily: "Arial, Helvetica, sans-serif",
-          fontSize: 64,
+          fontFamily: geologica,
+          fontSize: 60,
           fontWeight: 700,
           borderRadius: 24,
           padding: "16px 24px",
@@ -184,7 +184,7 @@ export const MyComponent: React.FC<Props> = () => {
             extrapolateRight: "clamp",
           })}
         />
-        <BasicCaptions
+        <OutlinedCaptions
           name="Greek captions (part 1)"
           width={960}
           combineTokensWithinMilliseconds={5000}
@@ -618,7 +618,7 @@ export const MyComponent: React.FC<Props> = () => {
             { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
           )}
         />
-        <BasicCaptions
+        <OutlinedCaptions
           name="Greek captions (part 2)"
           width={960}
           combineTokensWithinMilliseconds={5000}
