@@ -1,0 +1,25 @@
+// The 55-second cut. All source times are in seconds of the source file.
+// Frame maths happens here once, so every scene agrees on where it starts.
+
+export const FPS = 60;
+export const sec = (s: number) => Math.round(s * FPS);
+
+// Act 1: the hall render (hall.mp4, 30 fps, with its own beeps).
+// Starts on the head-height branch; ends on the red stairs on black.
+export const HALL = { srcIn: 6.6, dur: 7.73, xfadeOut: 0.33, fps: 30, frames: 430 };
+
+// Act 2 (the exploded glasses) is rendered live from the 3D scene: see scenes/Act2.tsx.
+export const ACT2_DUR = 16.8;
+
+// audioIn: the old end card's pulse peaks at 85.45, i.e. 0.45 s into this card.
+export const END = { dur: 3.6, audioIn: 85.0, pulseAt: 0.45 };
+
+const hallDur = sec(HALL.dur);
+const act2From = hallDur - sec(HALL.xfadeOut);
+const act2Dur = sec(ACT2_DUR);
+
+export const LAYOUT = {
+  hall: { from: 0, dur: hallDur },
+  act2: { from: act2From, dur: act2Dur },
+  fieldFrom: act2From + act2Dur,
+};

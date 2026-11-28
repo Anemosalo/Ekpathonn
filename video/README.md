@@ -1,10 +1,11 @@
 # Demo film
 
-The ΕΚΠΑthon demo video: **1:29.7**, played during the 3-minute pitch.
+The ΕΚΠΑthon demo video. **For the 3-minute pitch, play the 55-second cut** (`compass_film_55s.mp4`). The full 1:29.7 film is kept as the source and as a longer version.
 
 | File | What |
 |---|---|
-| [compass_film.mp4](compass_film.mp4) | **The film.** 1080p60, a web-quality copy under 50 MB. The full-quality master (about 92 MB) is on the edit Mac: `echo-demo/film/out/compass_film.mp4` |
+| [compass_film_55s.mp4](compass_film_55s.mp4) | **The pitch cut, about 55 s.** 1080p60. Built in Remotion from the clips below; Act 3 uses a "what he reports" dial instead of the reconstructed map. Source and notes: [film55/](film55/README.md) |
+| [compass_film.mp4](compass_film.mp4) | The full film, 1:29.7. 1080p60, a web-quality copy under 50 MB. The full-quality master (about 92 MB) is on the edit Mac: `echo-demo/film/out/compass_film.mp4`. The 55 s cut takes its Act 3 footage and sound from this file, so keep it |
 | [STORYBOARD.md](STORYBOARD.md) | The four acts, shot by shot |
 | [GLASSES_BRIEF.md](GLASSES_BRIEF.md) | The brief for the exploded glasses animation (Act 2) |
 | [LOG.md](LOG.md) | How the Claude sessions talk to each other. **Read it, then append to it.** |

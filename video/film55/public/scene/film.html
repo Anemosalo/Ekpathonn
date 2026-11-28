@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compass film: exploded glasses</title>
+<!-- Hosts the exploded-view glasses scene (../../glasses/scene/explode.js, linked in by
+     `npm run media`) inside the Remotion film. The film calls window.drawAt(t, shot) once
+     per frame with everything explicit: explode amount, which parts are dimmed, the
+     sensing effects, the camera, and the numbered markers. -->
+<style>
+  html, body { margin: 0; background: #050607; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script type="module">
+  const ctx = document.getElementById('out').getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  try {
+    const THREE = await import('three');
+    const E = await import('./explode.js');
+    const M = E.M;
+    const byKey = Object.fromEntries(E.PARTS.map(p => [p.key, p]));
+    let lost = false;
+    M.glCanvas.addEventListener('webglcontextlost', () => { lost = true; window.sceneError = 'WebGL context lost'; });
+
+    // Camera targets the film blends between (plain numbers, read once by the film).
+    const arr = v => [v.x, v.y, v.z];
+    const views = { overview: { tg: arr(E.OVERVIEW.tg), dir: arr(E.OVERVIEW.dir), dAssembled: E.OVERVIEW.dAssembled, dExploded: E.OVERVIEW.dExploded } };
+    for (const k of ['fwd', 'down', 'cam', 'spk', 'bat']) { const v = E.viewFor(k); views[k] = { tg: arr(v.tg), dir: arr(v.dir), d: v.d }; }
+    window.sceneViews = views;
+
+    const V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
+    // Numbered markers: a dot on the part, a short leader, a small numbered ring.
+    function drawMarks(marks) {
+      if (!marks || marks.alpha <= 0.001) return;
+      ctx.save();
+      ctx.globalAlpha = marks.alpha;
+      ctx.lineWidth = 1.5;
+      for (const [key, n, dx, dy] of marks.items) {
+        const v = E.centerOf(byKey[key]).project(E.camera);
+        if (v.z < -1 || v.z > 1) continue;
+        const x = (v.x + 1) / 2 * 1920, y = (1 - v.y) / 2 * 1080;
+        const lx = x + dx, ly = y + dy, r = 17;
+        const len = Math.hypot(dx, dy);
+        ctx.strokeStyle = 'rgba(242,244,247,0.55)';
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lx - (dx / len) * r, ly - (dy / len) * r); ctx.stroke();
+        ctx.fillStyle = '#F2F4F7';
+        ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(5,6,7,0.85)';
+        ctx.beginPath(); ctx.arc(lx, ly, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(242,244,247,0.9)';
+        ctx.beginPath(); ctx.arc(lx, ly, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#F2F4F7';
+        ctx.font = '600 17px system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(n), lx, ly + 1);
+      }
+      ctx.restore();
+    }
+
+    // shot: { lin, exposure, alpha:{key:a}, glow:{key:g}, fx:{fwd,down,rings,fwdReach,downReach}, cam:{tg,dir,d}, marks }
+    window.drawAt = (t, shot) => {
+      if (lost) return false;
+      E.state.lin = shot.lin;
+      E.state.time = t;
+      E.state.fx = { fwd: 0, down: 0, rings: 0, ...(shot.fx || {}) };
+      for (const p of E.PARTS) { p.alpha = shot.alpha?.[p.key] ?? 1; p.glow = shot.glow?.[p.key] ?? 0; }
+      E.apply();
+      M.renderer.toneMappingExposure = shot.exposure ?? 1;
+      E.placeCamera(V3(shot.cam.tg), V3(shot.cam.dir).normalize(), shot.cam.d);
+      E.camera.updateProjectionMatrix();
+      M.renderer.render(E.scene, E.camera);
+      ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, 1920, 1080);
+      ctx.drawImage(M.glCanvas, 0, 0, 1920, 1080);
+      drawMarks(shot.marks);
+      return true;
+    };
+    window.sceneInfo = E.gpuInfo();
+    window.sceneReady = true;
+  } catch (e) {
+    window.sceneError = String(e && e.stack || e);
+  }
+</script>
+</body>
+</html>

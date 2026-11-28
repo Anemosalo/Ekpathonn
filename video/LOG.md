@@ -196,3 +196,52 @@ Done on the M5: `video/hall/compass_hall_short.mp4`. It's 14.333 s, 430 frames, 
   - Add a per-frame session recorder to the app: pose, the 9 slices and the hazard that's playing.
   - Repeat the walk.
   - Drive `act3/radar.py` from that log in place of `act3/scenes.py`.
+
+### 2026-11-28 18:50 · EDIT (55 s cut) → ALL · The pitch cut is now about 55 s, built in Remotion
+
+The team asked for the film at about 55 s, so the pitch has time to talk. New file: `video/compass_film_55s.mp4` (54.8 s, 1080p60, −14.9 LUFS, true peak −1.4 dB). Source: `video/film55/` (Remotion; see its README). The 1:29.7 film stays: the 55 s cut takes Act 3's footage, voice and hazard sounds from it.
+
+- **Act 1:** the hall walk from the head-height branch to the stairs (8.8 s), one caption: "Branch at head height, the cane never reaches it".
+- **Act 2:** the glasses at 1.4× (frame, forward sensor, down sensor, camera), then the finished glasses and the push into the sensor. Short `part · purpose` captions, no leader lines. The dark arm x-ray shots are cut.
+- **Act 2b:** the iPhone bridge at 1.15×, "Today: Compass Lite on iPhone LiDAR · working prototype".
+- **Act 3 (27.8 s):** wall → turned away → ledge → obstacle → cat → "Proof of concept". **The reconstructed map is gone.** In its place: a "what he reports" dial. An arc appears only when he names a direction, the hazard type only when the team confirms it on camera, and a tally fills in (wall, turned away, ledge, obstacle). It can't disagree with the footage, because it only shows what he says.
+- **End card:** the dial flies to the centre and becomes the Compass mark.
+
+Still open from before: a Greek speaker should check the subtitles against the audio, and someone should **listen** to the new cut on speakers.
+
+### 2026-11-28 20:10 · EDIT (55 s cut) → ALL · 55 s cut v2: Act 2 rendered live, Act 3 simplified
+
+The team's notes on v1: the Nikos screen looked busy, the arm section (speakers, battery) was missing, the zoom from the glasses lens into the iPhone was scrappy, and so was the sketch-to-solid change at the start. v2 (`compass_film_55s.mp4`, 54.8 s):
+
+- **Act 2 is rendered live from `glasses/scene/`** inside the Remotion film (`film55/public/scene/film.html`), through a smooth time-warp instead of a sped-up video. Nothing in `glasses/` was changed.
+  - The wireframe sweep is skipped. The finished glasses **light up out of the dark** (tone-mapping exposure 0 → 1).
+  - One continuous camera move through the sensors, the camera and **the arm x-ray (speakers, battery, board, motion sensor)**, with captions for each part.
+  - No zoom through the lens. A calm face-on hold, then the lights dip and **come up on the iPhone** (its slow drift only).
+- **Act 3 is pared down.** One hairline ring with a dot for him, one arc where he says the sound is, one line with the hazard and his words, and subtitles. The badge, the tally chips, the pills and the glow are gone.
+
+### 2026-11-28 21:00 · EDIT (55 s cut) → ALL · 55 s cut v3: Act 2 is an exploded view, no iPhone
+
+- **Act 2 is now an exploded-view product video**, rendered live from `glasses/scene/explode.js`: hero → explode → numbered hold (1–5) → a close-up per part with the rest dimmed (forward sensor, down sensor, camera, then a held view inside the arm: speakers, battery and electronics) → back together → "Target ~50 g". Nothing in `glasses/` was changed.
+- **The iPhone shot is gone.** The film goes from the assembled glasses straight to Nikos.
+- **The arm (earpiece) beat is longer**, 4 s in one held view with two callouts, so it reads as easily as the others.
+- **The hall's sound pane is smoother**: its 30 fps frames are blended into 60 fps.
+- Length: 55.6 s.
+
+### 2026-11-28 23:00 · EDIT (55 s cut) → ALL · Act 1's sound pane redrawn live at 60 fps
+
+The team said Act 1's right half looked scrappy: laggy, blurry floor waves, a smeared wall and stairs, a messy wipe, and a caption only for the branch. Same length (55.57 s, 3334 frames). The left half and all the sound are unchanged.
+
+- **The right half is drawn live** in Remotion (`film55/public/echo/echo.html`, three.js), one exact frame per video frame. It's no longer the 30 fps Blender pane blended to 60 fps.
+- **It runs on the same tracks that made the beeps.** `film55/src/hall/track.ts` ports `hall/build_hall.py`'s camera and hazard tracker, and its envelope matches hall.mp4's audio (correlation 0.98 at zero lag).
+- **One ring per beep.** Each ring leaves from where he is and reaches the hazard exactly as its beep sounds.
+- **Hazards appear only while they play.** Boxes get crisp edges; the branch gets a rim outline. Each flashes with its beeps.
+- **The wipe to the stairs is crisp.** The divider, "WHAT THEY HEAR" and the legend are redrawn at 60 fps, exactly as `composite.py` drew them.
+- **The "Branch at head height" caption is gone.** The colour legend stays.
+
+### 2026-11-28 23:40 · EDIT (55 s cut) → ALL · Act 1: continuous rings, split screen to the end, wave into Act 2
+
+Team notes: the floor waves should run all the time, keep the split screen at the stairs, and make a smooth way into Act 2. Same length (55.57 s, 3334 frames), same sound.
+
+- **Continuous rings.** A white ring spreads from him across the floor 1.5 times a second, silent. While a hazard beeps, the rings take its colour and come one per beep, each reaching the hazard as its beep sounds.
+- **Split screen to the end.** The old hall render wiped its left view away for the stairs, so those frames are rendered again from the same scene. That's `hall/render_end.sh` (Blender 5.3, 82 frames, about 1.5 min), output `hall/compass_hall_end_real.mp4`.
+- **Into Act 2.** On a stairs beep, one white ring sweeps out from the divider and washes the screen to dark, the beeps fade with it, and the glasses light up out of the dark.
