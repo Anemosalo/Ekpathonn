@@ -299,6 +299,7 @@ async def _run_decision_engine(req: ContextRequest) -> tuple[ContextPolicy, Opti
     p_stairs_down = _noul(answers, "stairs_down_ahead")
     p_glass = _noul(answers, "glass_ahead")
 
+    # The decisions engine never marks static clutter as quiet; only the generative engine sets suppress_static.
     suppress_static = False
 
     cues: list[ContextCue] = []
@@ -310,7 +311,6 @@ async def _run_decision_engine(req: ContextRequest) -> tuple[ContextPolicy, Opti
     # and we never emit a "clear path" suppress cue so scene AI cannot mute real obstacles/steps.
     if p_stairs_down >= 0.65 or (center_what == "stairs_down" and p_stairs_down >= 0.48):
         mode_val = "alert"
-        suppress_static = False
         corridor_scale = 1.15
         cues.append(ContextCue(
             label="stairs down",
@@ -323,7 +323,6 @@ async def _run_decision_engine(req: ContextRequest) -> tuple[ContextPolicy, Opti
         summary = "Stairs down ahead"
     elif p_glass >= 0.75 or (center_what == "glass_door" and p_glass >= 0.55):
         mode_val = "alert"
-        suppress_static = False
         cues.append(ContextCue(
             label="glass door",
             x=0.50,
@@ -335,7 +334,6 @@ async def _run_decision_engine(req: ContextRequest) -> tuple[ContextPolicy, Opti
         summary = "Glass obstacle ahead"
     elif p_stairs_up >= 0.68 or (center_what == "stairs_up" and p_stairs_up >= 0.50):
         mode_val = "alert"
-        suppress_static = False
         cues.append(ContextCue(
             label="stairs up",
             x=0.50,
@@ -347,7 +345,6 @@ async def _run_decision_engine(req: ContextRequest) -> tuple[ContextPolicy, Opti
         summary = "Stairs going up ahead"
     elif center_what in ("person", "vehicle") and center_conf >= 0.55 and p_blocked >= 0.45:
         mode_val = "alert"
-        suppress_static = False
         lbl = "person" if center_what == "person" else "vehicle"
         cues.append(ContextCue(
             label=lbl,
@@ -372,15 +369,14 @@ async def _run_decision_engine(req: ContextRequest) -> tuple[ContextPolicy, Opti
         ))
         summary = "Wall ahead"
     elif center_what == "furniture" and center_conf >= 0.45:
-        lbl = "desk" if suppress_static else "obstacle"
         cues.append(ContextCue(
-            label=lbl,
+            label="obstacle",
             x=0.50,
             type="object",
-            action="suppress" if suppress_static else "normal",
-            reason="calm desk" if suppress_static else "obstacle ahead",
+            action="normal",
+            reason="obstacle ahead",
         ))
-        summary = "Seated desk · quiet" if suppress_static else "Obstacle ahead"
+        summary = "Obstacle ahead"
 
     policy = ContextPolicy(
         scene=scene_val,  # type: ignore[arg-type]
