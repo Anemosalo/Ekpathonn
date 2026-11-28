@@ -500,6 +500,39 @@ def _is_rate_limit_error(exc: Exception) -> bool:
     return "429" in msg or "RESOURCE_EXHAUSTED" in msg
 
 
+def _raise_if_cooling_down(tag: str = "") -> None:
+    """Refuse fast with 429 while a Gemini rate-limit cooldown is running (shared by all AI routes)."""
+    remaining = _rate_limit_until - time.monotonic()
+    if remaining > 0:
+        wait_s = int(math.ceil(remaining))
+        if tag:
+            print(f"{tag} COOLDOWN ({wait_s}s left)", flush=True)
+        raise HTTPException(
+            status_code=429,
+            detail=f"Rate limit cooldown ({wait_s}s left)",
+            headers={"Retry-After": str(wait_s)},
+        )
+
+
+def _start_cooldown(exc: Exception) -> int:
+    """Start (or extend) the shared cooldown from a rate-limit error; returns the wait in seconds."""
+    global _rate_limit_until
+    retry_s = _parse_retry_seconds(exc)
+    _rate_limit_until = max(_rate_limit_until, time.monotonic() + retry_s)
+    return int(math.ceil(retry_s))
+
+
+def _decode_jpeg(image_jpeg_b64: str, max_bytes: int = 2_000_000) -> bytes:
+    """Decode the phone's base64 JPEG and reject anything that is clearly not a small camera frame."""
+    try:
+        image_bytes = base64.b64decode(image_jpeg_b64, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid base64 JPEG: {exc}") from exc
+    if len(image_bytes) < 100 or len(image_bytes) > max_bytes:
+        raise HTTPException(status_code=400, detail="Unexpected JPEG size")
+    return image_bytes
+
+
 @app.get("/health")
 async def health() -> dict:
     has_key = bool(os.getenv("GEMINI_API_KEY", "").strip())
@@ -524,25 +557,9 @@ async def recent() -> dict:
 
 @app.post("/context", response_model=ContextResponse)
 async def analyze_context(req: ContextRequest) -> ContextResponse:
-    global _rate_limit_until
     t0 = time.perf_counter()
-
-    remaining = _rate_limit_until - time.monotonic()
-    if remaining > 0:
-        wait_s = int(math.ceil(remaining))
-        raise HTTPException(
-            status_code=429,
-            detail=f"Rate limit cooldown ({wait_s}s left)",
-            headers={"Retry-After": str(wait_s)},
-        )
-
-    try:
-        image_bytes = base64.b64decode(req.image_jpeg_b64, validate=True)
-    except (binascii.Error, ValueError) as exc:
-        raise HTTPException(status_code=400, detail=f"Invalid base64 JPEG: {exc}") from exc
-
-    if len(image_bytes) < 100 or len(image_bytes) > 2_000_000:
-        raise HTTPException(status_code=400, detail="Unexpected JPEG size")
+    _raise_if_cooling_down()
+    image_bytes = _decode_jpeg(req.image_jpeg_b64)
 
     try:
         if _is_decision_model(MODEL_NAME):
@@ -555,9 +572,7 @@ async def analyze_context(req: ContextRequest) -> ContextResponse:
         elapsed = int((time.perf_counter() - t0) * 1000)
         msg = str(exc)
         if _is_rate_limit_error(exc):
-            retry_s = _parse_retry_seconds(exc)
-            _rate_limit_until = max(_rate_limit_until, time.monotonic() + retry_s)
-            wait_s = int(math.ceil(retry_s))
+            wait_s = _start_cooldown(exc)
             print(f"[context] RATE LIMITED ({elapsed} ms): cooling down for {wait_s}s", flush=True)
             _recent_logs.append({"ts": round(time.time(), 1), "latency_ms": elapsed, "error": f"429 cooldown {wait_s}s"})
             raise HTTPException(
@@ -717,25 +732,9 @@ def _fmt_prob(val: Optional[float]) -> str:
 
 @app.post("/verify", response_model=VerifyResponse)
 async def verify_candidate(req: VerifyRequest) -> VerifyResponse:
-    global _rate_limit_until
     t0 = time.perf_counter()
-
-    remaining = _rate_limit_until - time.monotonic()
-    if remaining > 0:
-        wait_s = int(math.ceil(remaining))
-        print(f"[verify] COOLDOWN ({wait_s}s left) | {req.kind} {req.distance_m:.1f}m", flush=True)
-        raise HTTPException(
-            status_code=429,
-            detail=f"Rate limit cooldown ({wait_s}s left)",
-            headers={"Retry-After": str(wait_s)},
-        )
-
-    try:
-        image_bytes = base64.b64decode(req.image_jpeg_b64, validate=True)
-    except (binascii.Error, ValueError) as exc:
-        raise HTTPException(status_code=400, detail=f"Invalid base64 JPEG: {exc}") from exc
-    if len(image_bytes) < 100 or len(image_bytes) > 2_000_000:
-        raise HTTPException(status_code=400, detail="Unexpected JPEG size")
+    _raise_if_cooling_down(f"[verify] {req.kind} {req.distance_m:.1f}m |")
+    image_bytes = _decode_jpeg(req.image_jpeg_b64)
 
     questions = {**VERIFY_QUESTIONS[req.kind], **_VERIFY_COMMON}
     depth = f", about {req.depth_m * 100:.0f} cm" if req.depth_m else ""
@@ -758,9 +757,7 @@ async def verify_candidate(req: VerifyRequest) -> VerifyResponse:
         elapsed = int((time.perf_counter() - t0) * 1000)
         msg = str(exc)
         if _is_rate_limit_error(exc):
-            retry_s = _parse_retry_seconds(exc)
-            _rate_limit_until = max(_rate_limit_until, time.monotonic() + retry_s)
-            wait_s = int(math.ceil(retry_s))
+            wait_s = _start_cooldown(exc)
             print(
                 f"[verify] RATE LIMITED ({elapsed} ms) | {req.kind} {req.distance_m:.1f}m: cooling down for {wait_s}s",
                 flush=True,
@@ -851,17 +848,12 @@ async def verify_candidate(req: VerifyRequest) -> VerifyResponse:
 async def describe_scene(req: DescribeRequest) -> DescribeResponse:
     """On-demand 'What am I looking at?' endpoint (Step 6)."""
     t0 = time.perf_counter()
-    try:
-        image_bytes = base64.b64decode(req.image_jpeg_b64, validate=True)
-    except (binascii.Error, ValueError) as exc:
-        raise HTTPException(status_code=400, detail=f"Invalid base64 JPEG: {exc}") from exc
-    if len(image_bytes) < 100 or len(image_bytes) > 4_000_000:
-        raise HTTPException(status_code=400, detail="Unexpected JPEG size")
+    _decode_jpeg(req.image_jpeg_b64, max_bytes=4_000_000)
 
-    center_lidar = sorted(req.hazards, key=lambda h: h.distance_m)[:4]
+    nearest = sorted(req.hazards, key=lambda h: h.distance_m)[:4]
     lidar_hint = (
-        ", ".join(f"{h.type} at {h.distance_m:.1f}m ({h.angle_deg:+.0f}deg)" for h in center_lidar)
-        if center_lidar
+        ", ".join(f"{h.type} at {h.distance_m:.1f}m ({h.angle_deg:+.0f}deg)" for h in nearest)
+        if nearest
         else "clear within 2.6m"
     )
     user_q = (req.question or "").strip()
@@ -889,8 +881,14 @@ async def describe_scene(req: DescribeRequest) -> DescribeResponse:
         elapsed = int((time.perf_counter() - t0) * 1000)
         msg = str(exc)
         print(f"[describe] ERROR ({elapsed} ms): {msg}", flush=True)
-        if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
-            raise HTTPException(status_code=429, detail="Gemini rate limit — try again in a few seconds") from exc
+        if _is_rate_limit_error(exc):
+            # DESCRIBE_MODEL has its own quota, so report the wait without pausing /context and /verify.
+            wait_s = int(math.ceil(_parse_retry_seconds(exc)))
+            raise HTTPException(
+                status_code=429,
+                detail=f"Gemini rate limit — try again in {wait_s}s",
+                headers={"Retry-After": str(wait_s)},
+            ) from exc
         raise HTTPException(status_code=502, detail=f"Describe failed: {msg}") from exc
 
     if not text:
