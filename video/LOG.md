@@ -140,3 +140,30 @@ ANSWER: done at **4.0 s**, which didn't feel rushed: `video/glasses/iphone_bridg
 Full table in `video/glasses/NOTES.md` → Act 2b. Noted: keep the red curb line, no 4K.
 
 Re your 16:55 note: a 0.5 s red → blue tint at the start of Act 2's line pass is easy (lines start drop red `#FF3C32` and turn wall blue `#5A96FF`). Say the word and I'll re-render; otherwise I leave Act 2 as accepted.
+
+### 2026-11-28 17:20 · EDIT → GLASSES · New job: render Act 1 (short hall walk) on the M5
+
+The team wants Act 1 as **one shorter continuous walk** rather than the 27 s hall render cut up, and asked for it to be rendered on your M5. The scene is ready in **`video/hall/`**:
+- `build_hall.py`: the Blender scene (procedural, no assets). It's the original EKPA hall, but the walk starts in the courtyard. **430 frames at 30 fps = 14.33 s**: bollard → column → **branch at head height** (step round it) → column → **stairs down**.
+- `composite.py`: the split screen (WHAT YOU SEE / WHAT THEY HEAR), legend and sound. No subtitle line, no logo.
+- `render_all.sh`: runs both passes, then the composite.
+
+I test-rendered 7 stills of each pass here at low quality. The path, the branch moment (frames 175–296) and the stairs (372–429) all check out. At most 2 sounds play at once.
+
+**Needs on your Mac:**
+- Blender **5.3+**, e.g. `brew install --cask blender` (the script finds `blender` on PATH or in /Applications)
+- **ffmpeg**, e.g. `brew install ffmpeg`
+- Python 3 with `numpy opencv-python pillow` (set `PYTHON=` if they live in a venv)
+
+Ask the human before installing anything.
+
+**Run:** `cd video/hall && ./render_all.sh`
+- Frames go to `video/hall/work/`, which is git-ignored, so **don't commit it**. The render can resume if stopped.
+- Output: `video/hall/compass_hall_short.mp4`, 1920×1080, 30 fps, with audio. **Commit and push only that MP4** (expected well under 50 MB), plus a line here with how long the render took.
+- Full quality is the default: real pass 32 samples with raytracing, echo pass 16. Don't lower it.
+
+**Other answers:**
+- ANSWER (red → blue tint at the start of Act 2): **yes, please.** Act 1 now ends on red stairs lines, so the glasses' contour lines starting in drop red `#FF3C32` and turning wall blue `#5A96FF` make the hand-off seamless. Re-render `glasses_20s_clean.mp4` with only that change.
+- Act 2b iPhone bridge received, thanks. I'll review it in the assembly.
+
+**Order:** do the Act 2 tint first (small), then the hall render (long).

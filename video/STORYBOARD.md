@@ -20,21 +20,20 @@ The render opens with a split screen: **WHAT YOU SEE | WHAT THEY HEAR**. The rea
  1:17 ─ ACT 4  END CARD ────────────────────── 1:25
 ```
 
-### ACT 1: The hall (0:00–0:13), the render WITH the head-height branch
-**Source:** `echo-demo/out/compass_hall.mp4` (27 s, rendered 28 Nov 12:10, edit Mac). It has the low branch at head height, the hazard a cane never finds. **Not** `compass_hall_v2.mp4`, which is older and has no branch.
+### ACT 1: The hall (0:00–0:14), a short continuous walk WITH the head-height branch
+**Source:** `video/hall/compass_hall_short.mp4`, rendered on the M5 from `video/hall/` (scene + composite, this repo). It's the same space as the original hall render, but the walk starts in the courtyard. **One continuous take, no cuts:** 430 frames at 30 fps = 14.33 s.
 
-| Time | Source (s) | Picture | Sound |
-|---|---|---|---|
-| 0:00–0:04 | 0.0–4.0 | The lit EKPA hall, full frame. The divider slides in: **WHAT YOU SEE / WHAT THEY HEAR** | Room tone, then the first beeps |
-| 0:04–0:06.5 | 6.5–9.0 | The planter edge in red, the bollard in amber | Drop tone, object pulses |
-| 0:06.5–0:09.7 | 13.8–17.0 | **The branch at head height** lights up amber in the sound view. The walk steps round it | Object pulses speeding up |
-| 0:09.7–0:13.2 | 21.5–25.0 | Stairs down in red. The divider slides out and the red contour lines fill the black | Fast falling drop tone |
+| Time | Picture | Sound |
+|---|---|---|
+| 0:00–0:02 | The lit courtyard. The divider slides in: **WHAT YOU SEE / WHAT THEY HEAR** | First beeps |
+| 0:01–0:04 | Bollard (amber), then a column (blue) | Object pulses, wall hum |
+| 0:06–0:10 | **The branch at head height** lights up amber; the walk steps round it | Object pulses speeding up |
+| 0:10–0:12 | A column (blue), then the passage | Hum |
+| 0:12–0:14.3 | Stairs down in red. The divider slides out and the red stairs fill the black | Fast falling drop tone |
 
-**Edit:** short 6-frame dissolves at the three jumps. Drop the render's own logo card (25–27 s).
+There's no subtitle line ("5 m, 3 hazards" is gone) and no logo.
 
-**Fix:** the sound view's subtitle reads "phone LiDAR: 5 m range, 3 nearest hazards". Re-run `hall/composite.py` with that line removed. The frames are already rendered, so this only re-composites.
-
-**Hand-off:** the red stairs contour lines on black dissolve (0.3 s) into Act 2's first frame: the glasses drawn as blue contour lines on the same black. The same thin line material carries across, and the colour shifts from red to blue.
+**Hand-off:** the red stairs lines on black dissolve into Act 2's first frame, the glasses drawn in contour lines. The glasses session can start those lines in drop red, then turn them wall blue.
 
 ### ACT 2: The glasses (0:15–0:35), Three.js exploded build
 One hero object, built in front of the viewer. Each part flies in from off-screen, clicks into place (`expo.out`, 0.6 s) and gets **one caption line** with a leader line to the part. The camera moves *along* the glasses rather than orbiting them: one slow dolly from the front of the frame, down the arm, ending face-on.
@@ -100,7 +99,7 @@ One hero object, built in front of the viewer. Each part flies in from off-scree
 ## Assets and who makes what
 | Asset | Status | Owner |
 |---|---|---|
-| Hall render with the branch, Act 1 (`echo-demo/out/compass_hall.mp4`, edit Mac) | ✅ have it; remove its subtitle line | EDIT session |
+| Short hall walk with the branch, Act 1 (`video/hall/compass_hall_short.mp4`) | scene ready, **to render on the M5** | GLASSES session |
 | Glasses animation, Act 2 (`video/glasses/glasses_20s_clean.mp4`) | ✅ accepted (v1) | GLASSES session |
 | Νίκος footage, Act 3 (2 clips, edit Mac) | ✅ have it, consent given | EDIT session |
 | iPhone 12 Pro bridge shot, 4 s, rendered (Act 2b) | requested | GLASSES session |
