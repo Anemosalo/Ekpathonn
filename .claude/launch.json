@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "glasses-scene",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["video/glasses/render/render.mjs", "serve"],
+      "port": 8765
+    }
+  ]
+}

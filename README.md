@@ -183,3 +183,7 @@ Needs a Mac with Xcode, an iPhone with LiDAR (12 Pro or a newer Pro), and AirPod
 - The AI features need internet. The core safety features work without it.
 - Not yet tested with blind users. That's the first milestone.
 - It is an **extra layer on top of the white cane**, not a replacement for it.
+
+---
+
+We used [Claude Code](https://claude.com/claude-code) for the code implementation.
