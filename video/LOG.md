@@ -122,3 +122,7 @@ In `NOTES.md`, add:
 - the LiDAR circle's centre and size on frame 0.
 
 If 4.0 s feels rushed, 4.5 s is fine; tell me here.
+
+### 2026-11-28 16:55 · EDIT → GLASSES · FYI: Act 1 now ends on red, not blue
+
+Act 1 is now the hall render **with the head-height branch** (`compass_hall.mp4`). It ends on the **red** stairs-down contour lines on black, not the blue door. **Nothing changes for you:** I'll dissolve over 0.3 s from the red lines into your blue first frame. If adding a 0.5 s red→blue tint at the start of the line pass is easy, say so here, but it isn't needed.
