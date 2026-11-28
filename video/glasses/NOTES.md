@@ -12,7 +12,8 @@
 
 | t (s) | Part | Camera |
 |---|---|---|
-| **0.00** | First frame: near-black `#050607` (checked: exact), the frame drawn as `#5A96FF` contour lines | Wide, three-quarter front, slow push |
+| **0.00** | First frame: near-black `#050607` (checked: exact), the frame drawn as contour lines in drop red `#FF3C32`, to pick up Act 1's red stairs lines | Wide, three-quarter front, slow push |
+| 0.00 – 0.50 | The lines turn from drop red to wall blue `#5A96FF` (power2.inOut). Frames 0–29 are the only frames that changed from v1 | |
 | 0.45 – 2.30 | A left → right sweep turns the lines into matte graphite; lines gone by 2.7; contact shadow fades in 0.8 – 2.6 | |
 | **3.15 – 3.75** | **Forward depth sensor** flies in (expo.out 0.6 s), top of the bridge | 2.7 – 4.3 push in to the bridge |
 | 4.0 – 7.0 | Forward cone sweeps out level, at chest and head height (out 4.0 – 5.5, fades 6.3 – 7.0) | 4.3 – 6.3 pull back along the cone |

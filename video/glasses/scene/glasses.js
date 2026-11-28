@@ -143,6 +143,7 @@ const frameLineMat = new LineMaterial({
   resolution: lineRes, clippingPlanes: [lineClip],
 });
 frameLineMat.clipping = true;
+const LINE_RED = new THREE.Color(COL.drop), LINE_BLUE = new THREE.Color(COL.wall);
 const armLineMat = frameLineMat.clone();
 armLineMat.clippingPlanes = [lineClip]; armLineMat.clipping = true;
 
@@ -545,6 +546,10 @@ export function renderAt(t) {
   solidClip.constant = s;                  // keep x <= s
   lineClip.constant = -s;                  // keep x >= s
   frameLineMat.opacity = 1 - seg(t, 2.1, 2.7);
+  // Act 1 ends on red stairs lines: the contour lines start in drop red and turn wall blue over the first 0.5 s
+  const tint = p2io(seg(t, 0, 0.5));
+  frameLineMat.color.copy(LINE_RED).lerp(LINE_BLUE, tint);
+  if (t < 3) armLineMat.color.copy(frameLineMat.color); else armLineMat.color.copy(LINE_BLUE);
   ground.material.opacity = p2io(seg(t, 0.8, 2.6));   // the contact shadow arrives with the solid, not before
   frameLines.visible = frameLineMat.opacity > 0.001 || t > 12;
 
