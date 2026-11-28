@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass Glasses Build</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<style>
+  :root { --bg: #050607; --fg: #e8ecef; --muted: #8b959c; --line: #20262b; --accent: #5A96FF; color-scheme: dark; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 Inter, system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: 1fr auto; }
+  #wrap { display: grid; place-items: center; min-height: 0; padding: 16px; }
+  #out { max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; background: var(--bg); outline: 1px solid var(--line); }
+  #bar { display: flex; gap: 12px; align-items: center; padding: 10px 16px 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  #bar button { font: inherit; color: var(--fg); background: #11161a; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  #bar button:focus-visible, #bar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #scrub { flex: 1; min-width: 200px; accent-color: var(--accent); }
+  #time { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 7ch; }
+  label { color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  body.capture #bar { display: none; }
+  body.capture #wrap { padding: 0; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="out" width="1920" height="1080"></canvas></div>
+<div id="bar">
+  <button id="play" type="button">Play</button>
+  <input id="scrub" type="range" min="0" max="1199" value="0" step="1" aria-label="Frame">
+  <span id="time">0.00 s</span>
+  <label><input id="caps" type="checkbox" checked> Captions</label>
+</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+  const params = new URLSearchParams(location.search);
+  const out = document.getElementById('out');
+  const ctx = out.getContext('2d');
+  const log = (msg) => { console.log(msg); if (params.has('capture')) fetch('/log', { method: 'POST', body: String(msg) }); };
+
+  let G;
+  try { G = await import('./glasses.js'); }
+  catch (e) { log('IMPORT ERROR ' + e.stack); throw e; }
+  await document.fonts.load('500 44px Inter'); await document.fonts.load('400 44px Inter'); await document.fonts.ready;
+
+  if (params.has('capture')) {
+    // Headless render: for every frame, post the clean frame and the captioned frame to the local server.
+    document.body.classList.add('capture');
+    const from = +(params.get('from') ?? 0), to = +(params.get('to') ?? G.FRAMES - 1);
+    const modes = (params.get('modes') ?? 'clean,preview').split(',');
+    log('GPU: ' + G.gpuInfo());
+    const toBlob = () => new Promise(r => out.toBlob(r, 'image/png'));
+    const t0 = performance.now();
+    const list = params.get('list') ? params.get('list').split(',').map(Number) : null;
+    const frameList = list ?? Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    for (const f of frameList) {
+      const t = f / G.FPS;
+      for (const m of modes) {
+        G.composite(ctx, t, m === 'preview');
+        const blob = await toBlob();
+        await fetch(`/frame?mode=${m}&n=${f}`, { method: 'POST', body: blob });
+      }
+      if (f % 60 === 0) log(`frame ${f} (${((performance.now() - t0) / 1000).toFixed(1)} s)`);
+    }
+    await fetch('/captions', { method: 'POST', body: JSON.stringify(G.captionReport(), null, 2) });
+    await fetch('/done', { method: 'POST' });
+  } else {
+    // Viewer: scrub or play in real time.
+    const scrub = document.getElementById('scrub'), timeEl = document.getElementById('time');
+    const caps = document.getElementById('caps'), play = document.getElementById('play');
+    let playing = false, start = 0, startFrame = 0;
+    const draw = (f) => { G.composite(ctx, f / G.FPS, caps.checked); timeEl.textContent = (f / G.FPS).toFixed(2) + ' s'; };
+    const h = location.hash.slice(1); if (/^t\d+(\.\d+)?$/.test(h)) scrub.value = Math.round(parseFloat(h.slice(1)) * 60);
+    draw(+scrub.value);
+    scrub.addEventListener('input', () => { playing = false; play.textContent = 'Play'; draw(+scrub.value); });
+    caps.addEventListener('change', () => draw(+scrub.value));
+    play.addEventListener('click', () => {
+      playing = !playing; play.textContent = playing ? 'Pause' : 'Play';
+      if (playing) { if (+scrub.value >= G.FRAMES - 1) scrub.value = 0; start = performance.now(); startFrame = +scrub.value; requestAnimationFrame(tick); }
+    });
+    function tick(now) {
+      if (!playing) return;
+      const f = Math.min(G.FRAMES - 1, startFrame + Math.floor((now - start) / 1000 * G.FPS));
+      scrub.value = f; draw(f);
+      if (f >= G.FRAMES - 1) { playing = false; play.textContent = 'Play'; return; }
+      requestAnimationFrame(tick);
+    }
+    window.G = G;
+  }
+</script>
+</body>
+</html>

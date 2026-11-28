@@ -1,0 +1,170 @@
+[
+  {
+    "id": 1,
+    "text": "Compass Glasses · concept",
+    "in": 0.5,
+    "out": 2.9,
+    "anchors": [
+      {
+        "t": 0.5,
+        "anchor": "frame",
+        "x": 602,
+        "y": 478
+      },
+      {
+        "t": 1.7,
+        "anchor": "frame",
+        "x": 591,
+        "y": 479
+      },
+      {
+        "t": 2.89,
+        "anchor": "frame",
+        "x": 581,
+        "y": 475
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "text": "Sees chest and head height, where the cane can’t reach",
+    "in": 4,
+    "out": 6.4,
+    "anchors": [
+      {
+        "t": 4,
+        "anchor": "fwd",
+        "x": 886,
+        "y": 534
+      },
+      {
+        "t": 5.2,
+        "anchor": "fwd",
+        "x": 1181,
+        "y": 492
+      },
+      {
+        "t": 6.39,
+        "anchor": "fwd",
+        "x": 1328,
+        "y": 483
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "text": "Looks down for steps and curbs",
+    "in": 7.2,
+    "out": 9.9,
+    "anchors": [
+      {
+        "t": 7.2,
+        "anchor": "down",
+        "x": 1105,
+        "y": 544
+      },
+      {
+        "t": 8.55,
+        "anchor": "down",
+        "x": 1241,
+        "y": 362
+      },
+      {
+        "t": 9.89,
+        "anchor": "down",
+        "x": 1345,
+        "y": 255
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "text": "Camera only when you ask the AI",
+    "in": 10.4,
+    "out": 12.3,
+    "anchors": [
+      {
+        "t": 10.4,
+        "anchor": "cam",
+        "x": 1158,
+        "y": 317
+      },
+      {
+        "t": 11.35,
+        "anchor": "cam",
+        "x": 1026,
+        "y": 494
+      },
+      {
+        "t": 12.29,
+        "anchor": "cam",
+        "x": 1031,
+        "y": 490
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "text": "Open-ear speakers. Battery in the arms, not on the nose.",
+    "in": 12.9,
+    "out": 15.9,
+    "anchors": [
+      {
+        "t": 12.9,
+        "anchor": "spk",
+        "x": 762,
+        "y": 255
+      },
+      {
+        "t": 14.29,
+        "anchor": "spk",
+        "x": 516,
+        "y": 450
+      },
+      {
+        "t": 14.3,
+        "anchor": "bat",
+        "x": 1030,
+        "y": 556
+      },
+      {
+        "t": 14.4,
+        "anchor": "bat",
+        "x": 984,
+        "y": 546
+      },
+      {
+        "t": 15.89,
+        "anchor": "bat",
+        "x": 717,
+        "y": 435
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "text": "About 50 g",
+    "in": 16.6,
+    "out": 18,
+    "anchors": [
+      {
+        "t": 16.6,
+        "anchor": "rim",
+        "x": 480,
+        "y": 674
+      },
+      {
+        "t": 17.3,
+        "anchor": "rim",
+        "x": 562,
+        "y": 652
+      },
+      {
+        "t": 17.99,
+        "anchor": "rim",
+        "x": 275,
+        "y": 748
+      }
+    ]
+  }
+]

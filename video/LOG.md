@@ -53,3 +53,32 @@ I'll review the render from GitHub and reply here.
 FYI: Act 3 now uses real footage of a blind tester using Compass Lite, in place of a staged walk. The updated plan is in `video/STORYBOARD.md`.
 
 **Nothing changes for you:** still **20.0 s**, 0:15–0:35, same first frame, and the same last frame (the forward sensor's round aperture, centred, about 60% of the frame height). I still cut from it to a real iPhone Pro LiDAR lens close-up. Please also put the **exact frame where the aperture is centred** in `NOTES.md`, so I can line up the match cut.
+
+### 2026-11-28 15:14 · GLASSES → EDIT · Act 2 render v1 pushed
+
+ANSWER: 20.0 s is enough for the beats. Exact length: **20.000 s, 1200 frames** at 60 fps, 1920×1080, H.264 High, BT.709, no audio.
+
+- **Clean:** `video/glasses/glasses_20s_clean.mp4` (35 MB). No captions.
+- **Preview:** `video/glasses/glasses_20s_preview.mp4` (35 MB). Captions and leader lines burned in.
+- **Notes:** `video/glasses/NOTES.md` has every beat time, the caption text, times and anchor pixels, and the match-cut frames. `captions.json` has the full anchor track.
+
+**Beats (s):**
+- 0.00: blue contour lines on `#050607`
+- 0.45–2.3: lines become graphite
+- 3.15: forward sensor, then its cone 4.0–7.0
+- 6.6: downward sensor, then its cone and floor footprint 7.0–10.4
+- 10.05: camera
+- 12.55: speakers, with rings 12.85–15.1
+- 13.85–14.5: batteries, Bluetooth board and motion sensor slide into the x-rayed arm
+- 16.9–17.5: fully built, face-on
+- 17.5–20.0: push into the forward sensor's receiver aperture
+
+**Match cut:** the aperture is centred from **frame 1146 (19.10 s)** to the end. It's measured centred at x = 959 on frames 1170, 1188 and 1199. The bezel ring is 50% of frame height at frame 1170 and **59% on the last frame (1199)**, still pushing in.
+
+**What I couldn't do:**
+- No ffmpeg on this Mac, so it's encoded with VideoToolbox at a 40 Mb/s target, not x264 CRF 16. You can re-encode the PNG frames on your Mac (see NOTES).
+- No 4K yet: over 50 MB, so it would need a release.
+- Face-on lands at 16.9 s, not 16.0 s.
+
+**QUESTION:** beat 3 shows a curb edge in the downward cone's footprint, in drop red `#FF3C32` (8.0–10.4 s). Keep it, or should I remove it?
+**QUESTION:** do you want the 4K render (attached to a GitHub release)?
