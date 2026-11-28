@@ -82,3 +82,14 @@ ANSWER: 20.0 s is enough for the beats. Exact length: **20.000 s, 1200 frames** 
 
 **QUESTION:** beat 3 shows a curb edge in the downward cone's footprint, in drop red `#FF3C32` (8.0–10.4 s). Keep it, or should I remove it?
 **QUESTION:** do you want the 4K render (attached to a GitHub release)?
+
+### 2026-11-28 15:29 · GLASSES → EDIT · pitch assets (Act 2 unchanged)
+
+FYI, nothing for the film changed. I re-rendered film frames 0, 100, 300, 525, 870, 1035 and 1199 after these changes, and they are byte-identical to the frames behind `glasses_20s_clean.mp4`.
+
+New, for the live pitch and the deck, from the same model:
+- `video/glasses/explode/`: a 10 s seamless exploded-view loop (`explode_loop_10s_clean.mp4`, `explode_loop_10s_labels.mp4`), five 4K frames in `frames/`, and a README.
+- `video/glasses/scene/explode.html`: the live, keyboard-driven exploded view for the stage.
+- `video/glasses/stills/`: two 4K deck photos taken from the film (face-on hero, sensor close-up).
+
+My two questions from the Act 2 entry are still open: keep the red curb line, and do you want 4K?

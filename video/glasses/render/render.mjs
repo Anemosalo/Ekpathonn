@@ -4,8 +4,11 @@
 //
 //   node video/glasses/render/render.mjs serve            # just serve the scene at http://localhost:8765/
 //   node video/glasses/render/render.mjs [from] [to]      # render frames from..to (default 0..1199), then encode
+//   PAGE=explode.html node .../render.mjs                 # the 10 s exploded loop (600 frames) → explode/*.mp4
+//   PAGE=explode.html SCALE=2 node .../render.mjs states assembled,exploded   # named 4K stills → explode/frames/
 //
-// Env: FRAMES_DIR (default: $TMPDIR/compass-glasses-frames), CHROME (path to Chrome), PORT (default 8765)
+// Env: FRAMES_DIR (default: $TMPDIR/compass-glasses-frames), CHROME (path to Chrome), PORT (default 8765),
+//      MODES=clean for stills without captions, SCALE=2 for 4K stills (e.g. SCALE=2 MODES=clean ... stills 1035)
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -22,8 +25,14 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const PORT = +(process.env.PORT || 8765);
 const args = process.argv.slice(2);
 const serveOnly = args[0] === 'serve';
+const PAGE = process.env.PAGE || 'index.html';
+const CFG = {
+  'index.html': { last: 1199, sub: '', outputs: [['clean', 'glasses_20s_clean.mp4', '40000000'], ['preview', 'glasses_20s_preview.mp4', '26000000']] },
+  'explode.html': { last: 599, sub: 'explode', outputs: [['clean', 'explode_loop_10s_clean.mp4', '40000000'], ['labels', 'explode_loop_10s_labels.mp4', '30000000']] },
+}[PAGE];
+const states = args[0] === 'states' ? args[1] : null;   // explode page: named stills, e.g. "states assembled,exploded"
 const stills = args[0] === 'stills' ? args[1] : null;   // e.g. "stills 0,180,600" → only those frames, no encode
-const from = serveOnly || stills ? 0 : +(args[0] ?? 0), to = serveOnly || stills ? 0 : +(args[1] ?? 1199);
+const from = serveOnly || stills || states ? 0 : +(args[0] ?? 0), to = serveOnly || stills || states ? 0 : +(args[1] ?? CFG.last);
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
 let done;
@@ -69,7 +78,7 @@ async function render() {
     '--window-size=1920,1080', '--hide-scrollbars', '--mute-audio',
     '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-webgl',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
-    `http://localhost:${PORT}/?capture=1&from=${from}&to=${to}` + (stills ? `&list=${stills}&modes=preview` : ''),
+    `http://localhost:${PORT}/${PAGE}?capture=1&from=${from}&to=${to}` + (states ? `&stills=${states}` : '') + (stills ? `&list=${stills}&modes=${process.env.MODES || 'preview'}` : '') + (process.env.SCALE ? `&scale=${process.env.SCALE}` : ''),
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
   chrome.stderr.on('data', d => { const s = d.toString(); if (/error/i.test(s) && !/DevTools|GCM|Fontations|registration/i.test(s)) process.stderr.write('[chrome] ' + s); });
   const t0 = Date.now();
@@ -81,11 +90,17 @@ async function render() {
   server.close();
   fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 
-  if (stills || from !== 0 || to !== 1199) return;     // partial renders are for checking stills only
+  if (states) {
+    const dir = path.join(outDir, CFG.sub, 'frames'); fs.mkdirSync(dir, { recursive: true });
+    for (const n of states.split(',')) fs.copyFileSync(path.join(framesDir, n, 'f00000.png'), path.join(dir, `${n}.png`));
+    console.log(`stills → ${dir}`); return;
+  }
+  if (stills || from !== 0 || to !== CFG.last) return;     // partial renders are for checking stills only
   const bin = path.join(os.tmpdir(), 'compass-encode');
   execFileSync('swiftc', ['-O', path.join(here, 'encode.swift'), '-o', bin], { stdio: 'inherit' });
   // VideoToolbox bitrates chosen so each file stays well under GitHub's 50 MB warning (clean ≈ 35 MB, preview ≈ 35 MB)
-  for (const [mode, name, bitrate] of [['clean', 'glasses_20s_clean.mp4', '40000000'], ['preview', 'glasses_20s_preview.mp4', '26000000']]) {
-    execFileSync(bin, [path.join(framesDir, mode), path.join(outDir, name), bitrate, '60'], { stdio: 'inherit' });
+  fs.mkdirSync(path.join(outDir, CFG.sub), { recursive: true });
+  for (const [mode, name, bitrate] of CFG.outputs) {
+    execFileSync(bin, [path.join(framesDir, mode), path.join(outDir, CFG.sub, name), bitrate, '60'], { stdio: 'inherit' });
   }
 }

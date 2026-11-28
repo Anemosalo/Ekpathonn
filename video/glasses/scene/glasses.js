@@ -14,6 +14,9 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
 export const W = 1920, H = 1080, FPS = 60, DURATION = 20.0, FRAMES = 1200;
 const SS = 1.5;                       // supersampling: render at 2880×1620, downscale to 1080p
+// ?scale=2 renders 4K stills (3840×2160, MSAA only). The film always uses scale 1.
+export const OUT = Math.max(1, +(new URLSearchParams(location.search).get('scale') || 1));
+const RS = OUT > 1 ? OUT : SS;        // render size relative to 1080p
 const COL = {
   bg: '#050607', wall: '#5A96FF', drop: '#FF3C32',
   graphite: '#2d3136', module: '#111316',
@@ -36,7 +39,7 @@ const renderer = new THREE.WebGLRenderer({
   canvas: glCanvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance',
 });
 renderer.setPixelRatio(1);
-renderer.setSize(W * SS, H * SS, false);
+renderer.setSize(W * RS, H * RS, false);
 renderer.setClearColor(COL.bg, 1);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -134,9 +137,9 @@ const batteryMat = new THREE.MeshStandardMaterial({ color: '#8a949e', roughness:
 const grilleMat = new THREE.MeshStandardMaterial({ map: grilleTex, roughness: 0.7, metalness: 0.2 });
 const speakerMat = new THREE.MeshStandardMaterial({ color: '#1a1d21', roughness: 0.5, metalness: 0.2 });
 
-const lineRes = new THREE.Vector2(W * SS, H * SS);
+const lineRes = new THREE.Vector2(W * RS, H * RS);
 const frameLineMat = new LineMaterial({
-  color: COL.wall, linewidth: 2.4, transparent: true, opacity: 1, depthWrite: false,
+  color: COL.wall, linewidth: 1.6 * RS, transparent: true, opacity: 1, depthWrite: false,
   resolution: lineRes, clippingPlanes: [lineClip],
 });
 frameLineMat.clipping = true;
@@ -159,13 +162,14 @@ function edgeLines(geo, mat, threshold = 40) {
 const frameSolid = new THREE.Group(); const frameLines = new THREE.Group();
 scene.add(frameSolid, frameLines);
 // A frame piece: solid mesh + its contour lines (lineGeo lets rounded boxes draw as clean outlines).
-function framePiece(geo, mat, pos, rot = [0, 0, 0], { lineGeo = geo, lineMat = frameLineMat, lines = true } = {}) {
+function framePiece(geo, mat, pos, rot = [0, 0, 0], { lineGeo = geo, lineMat = frameLineMat, lines = true, key = '' } = {}) {
   const m = new THREE.Mesh(geo, mat);
   m.position.copy(pos); m.rotation.set(...rot); m.castShadow = true; m.receiveShadow = true;
+  m.userData.key = key;          // used by the explode page; the film ignores it
   frameSolid.add(m);
   if (lines) {
     const l = edgeLines(lineGeo, lineMat);
-    l.position.copy(pos); l.rotation.set(...rot); frameLines.add(l);
+    l.position.copy(pos); l.rotation.set(...rot); l.userData.key = key; frameLines.add(l);
   }
   return m;
 }
@@ -182,21 +186,22 @@ const lensGeo = (() => {
   g.translate(0, 0, -0.05); return g;
 })();
 for (const sx of [-1, 1]) {
-  framePiece(rimGeo, graphite, V(sx * LENS_X, 0, 0));
-  const lens = new THREE.Mesh(lensGeo, eyeLens); lens.position.set(sx * LENS_X, 0, 0); frameSolid.add(lens);
+  const side = sx < 0 ? 'L' : 'R';
+  framePiece(rimGeo, graphite, V(sx * LENS_X, 0, 0), [0, 0, 0], { key: 'rim' + side });
+  const lens = new THREE.Mesh(lensGeo, eyeLens); lens.position.set(sx * LENS_X, 0, 0); lens.userData.key = 'lens' + side; frameSolid.add(lens);
   // nose pads
   const pad = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 16), padMat);
-  pad.scale.set(0.7, 1.4, 0.5); pad.position.set(sx * 0.82, -0.55, -0.42); frameSolid.add(pad);
+  pad.scale.set(0.7, 1.4, 0.5); pad.position.set(sx * 0.82, -0.55, -0.42); pad.userData.key = 'pad' + side; frameSolid.add(pad);
   // end pieces and hinges
   framePiece(new RoundedBoxGeometry(0.9, 0.9, 0.55, 4, 0.14), graphite, V(sx * 6.15, 0.55, -0.1), [0, 0, 0],
-    { lineGeo: new THREE.BoxGeometry(0.9, 0.9, 0.55) });
-  framePiece(new THREE.CylinderGeometry(0.15, 0.15, 0.8, 32), hingeMat, V(sx * 6.45, 0.55, -0.48));
+    { lineGeo: new THREE.BoxGeometry(0.9, 0.9, 0.55), key: 'end' + side });
+  framePiece(new THREE.CylinderGeometry(0.15, 0.15, 0.8, 32), hingeMat, V(sx * 6.45, 0.55, -0.48), [0, 0, 0], { key: 'hinge' + side });
 }
 // Bridge: a top keystone that carries the forward sensor and the camera, a lower block for the downward sensor.
 framePiece(new RoundedBoxGeometry(2.5, 0.78, 0.62, 4, 0.16), graphite, V(0, 1.4, 0.02), [0, 0, 0],
-  { lineGeo: new THREE.BoxGeometry(2.5, 0.78, 0.62) });
+  { lineGeo: new THREE.BoxGeometry(2.5, 0.78, 0.62), key: 'bridgeTop' });
 framePiece(new RoundedBoxGeometry(1.36, 0.6, 0.56, 4, 0.16), graphite, V(0, 0.42, 0.04), [0, 0, 0],
-  { lineGeo: new THREE.BoxGeometry(1.36, 0.6, 0.56) });
+  { lineGeo: new THREE.BoxGeometry(1.36, 0.6, 0.56), key: 'bridgeLow' });
 
 // Arms: side profile extruded to 0.42 cm thick, with the ear bend at the back.
 const ARM_X = 6.45, ARM_Z0 = -0.62;
@@ -214,7 +219,7 @@ const armGeo = (() => {
 })();
 const arms = [];
 for (const sx of [-1, 1]) {
-  const a = framePiece(armGeo, armMat, V(sx * ARM_X, 0.5, ARM_Z0), [0, 0, 0], { lineMat: armLineMat });
+  const a = framePiece(armGeo, armMat, V(sx * ARM_X, 0.5, ARM_Z0), [0, 0, 0], { lineMat: armLineMat, key: sx < 0 ? 'armL' : 'armR' });
   arms.push(a);
 }
 
@@ -627,9 +632,9 @@ fwdRx.getWorldPosition(aperture);
 export function composite(ctx, t, withCaptions) {
   renderAt(t);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
-  ctx.drawImage(glCanvas, 0, 0, W, H);
-  if (withCaptions) drawCaptions(ctx, t);
+  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W * OUT, H * OUT);
+  ctx.drawImage(glCanvas, 0, 0, W * OUT, H * OUT);
+  if (withCaptions) { ctx.save(); ctx.scale(OUT, OUT); drawCaptions(ctx, t); ctx.restore(); }
 }
 
 export function gpuInfo() {
@@ -648,3 +653,9 @@ export function captionReport() {
   });
 }
 
+
+// Everything the explode page (explode.js) reuses. Read-only for the film.
+export const model = {
+  scene, camera, renderer, glCanvas, parts, frameSolid, frameLines, arms, armMat, armLineMat, frameLineMat,
+  ground, fwdCone, downCone, foot, footMat, rings, setCone, fwdRx, downRx, DOWN_TILT, GROUND_Y, lineRes, RS, COL,
+};

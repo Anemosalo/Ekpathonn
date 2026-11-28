@@ -49,6 +49,7 @@
   if (params.has('capture')) {
     // Headless render: for every frame, post the clean frame and the captioned frame to the local server.
     document.body.classList.add('capture');
+    out.width = 1920 * G.OUT; out.height = 1080 * G.OUT;
     const from = +(params.get('from') ?? 0), to = +(params.get('to') ?? G.FRAMES - 1);
     const modes = (params.get('modes') ?? 'clean,preview').split(',');
     log('GPU: ' + G.gpuInfo());
