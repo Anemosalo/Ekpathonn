@@ -13,7 +13,7 @@
 | | |
 |---|---|
 | **Problem** | The white cane finds the ground about 1 m ahead but never reaches chest or head height: 98% of blind people in a 307-person survey had hit their head. Even experienced cane users miss up to 1 in 4 drop-offs. Devices that help cost €5,000–10,000 and weigh about 1 kg. |
-| **Solution** | Each hazard that matters plays as a short sound from its direction: a falling tone for a drop, a low hum for a wall, pulses for an object. Compass stays silent when nothing matters. Ask *"τι είναι αυτό;"* and an AI describes the scene in Greek. |
+| **Solution** | Each hazard that matters plays as a short sound from its direction: a falling tone for a drop, a low hum for a wall or an object. Compass stays silent when nothing matters. Ask *"τι είναι αυτό;"* and an AI describes the scene in Greek. |
 | **Two versions** | **Compass Lite:** the app on an iPhone Pro, using its LiDAR. Free, and our demo. **Compass Glasses (main product):** light glasses with two small depth sensors, a camera for the AI and open-ear speakers. The iPhone stays in the pocket and does the processing. |
 | **Who pays** | ESG sponsors, universities, ΚΕΑΤ and employers carry most of the cost; sponsored users pay little or nothing. |
 | **Status** | Compass Lite prototype on iPhone (this repo). Compass Glasses are a design, not built yet. |
@@ -26,9 +26,9 @@ Compass works **alongside the white cane**. It does not replace it.
 
 | Signal | Meaning |
 |---|---|
-| **Sound** = type | Falling tone → **drop** (stairs down, curb, hole), always plays · low hum → **wall** · pulses → **object** |
+| **Sound** = type | Falling tone → **drop** (stairs down, curb, hole), takes priority · low hum → **wall or object** (they share one sound for now; the "Tapping sound" style plays them as soft taps) |
 | **Direction** = angle | The sound comes from the hazard's direction |
-| **Pulse rate** = distance | The closer you get, the faster the pulses, like a car's parking sensor |
+| **Closeness** = distance | The closer you get, the louder, brighter and faster it gets: drops repeat faster, and the hum swells faster and turns into quick taps within about 0.7 m, like a car's parking sensor |
 
 - **Silent by default.** Only what is in your path and getting closer, what is new, and drops. One hazard sound at a time, the most urgent: a drop wins, unless an object is less than 1 m away in your path and the drop is off to the side. Spoken warnings for steps and stairs play on top. Walls you walk past stay silent.
 - **On request.** A quick scan of everything around, mute, and *"τι είναι αυτό;"*. The AI says *what* something is. It never gives directions.

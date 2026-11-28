@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480" role="img" aria-labelledby="title desc">
   <title id="title">Peripheral vision through sound</title>
-  <desc id="desc">Top view of a person wearing Compass Glasses. The depth sensor sees a wedge ahead, up to about 5 metres. A chair front-right and stairs down front-left are in view and each plays a sound from its own direction. A box to the left is out of view but remembered, so it still sounds from the left. When the head turns, the sounds stay where the things are.</desc>
+  <desc id="desc">Top view of a person wearing Compass Glasses. The depth sensor sees a wedge ahead, up to about 5 metres. A chair front-right and stairs down front-left are in view. Compass plays the most urgent one, the stairs, from its own direction. A box to the left is out of view but remembered, so it can still sound from the left. When the head turns, the sounds stay where the things are.</desc>
   <style>
     svg { --bg:#ffffff; --ink:#1c1c1e; --muted:#5d6066; --line:#d6d3cc; --fov:rgba(31,79,209,.08); --fovline:rgba(31,79,209,.35); --accent:#1f4fd1; --drop:#c4302b; --object:#08795a; --head:#eceae5; }
     @media (prefers-color-scheme: dark) {
@@ -22,7 +22,7 @@
   <rect width="800" height="480" fill="var(--bg)"/>
 
   <text class="h" x="32" y="40">Peripheral vision through sound</text>
-  <text class="sub" x="32" y="64">Top view. The glasses look ahead, and every hazard sounds from where it really is.</text>
+  <text class="sub" x="32" y="64">Top view. The glasses look ahead, and the most urgent hazard sounds from where it really is.</text>
 
   <!-- Sensor view -->
   <path d="M400 362 L239.4 132.6 A280 280 0 0 1 560.6 132.6 Z" fill="var(--fov)" stroke="var(--fovline)" stroke-width="1.5"/>
@@ -45,12 +45,12 @@
     <rect x="306" y="190" width="48" height="6" rx="2" opacity=".5"/>
   </g>
   <text class="lbl" x="294" y="180" text-anchor="end">Stairs down</text>
-  <text class="note" x="294" y="198" text-anchor="end">always plays</text>
+  <text class="note" x="294" y="198" text-anchor="end">takes priority</text>
 
   <!-- Remembered obstacle, out of view on the left -->
   <rect x="178" y="326" width="28" height="28" rx="4" fill="none" stroke="var(--object)" stroke-width="2.5" stroke-dasharray="5 4"/>
   <text class="lbl" x="192" y="380" text-anchor="middle">Out of view, remembered</text>
-  <text class="note" x="192" y="398" text-anchor="middle">still sounds from your left</text>
+  <text class="note" x="192" y="398" text-anchor="middle">can still sound from your left</text>
 
   <!-- Listener wearing Compass Glasses -->
   <circle cx="400" cy="382" r="20" fill="var(--head)" stroke="var(--ink)" stroke-width="1.5"/>
