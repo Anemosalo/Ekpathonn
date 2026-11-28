@@ -106,7 +106,7 @@ textarea { width: 100%; height: 200px; font: 12px/1.4 ui-monospace, Consolas, mo
       The top of the map is always where you face. Turning while you listen helps tell front from back, as AirPods head tracking will.
     </p>
     <label class="row hint" style="gap:6px"><input type="checkbox" id="quiet" checked> Quiet filter: silent until something needs attention. Walk towards a hazard (<kbd>↑</kbd>) to hear it.</label>
-    <label class="row hint" style="gap:6px"><input type="checkbox" id="fovOnly"> Only what a chest-mounted iPhone sees (about ±30°, the blue wedge). Hazards that leave it are remembered for 4 s within 2.5 m.</label>
+    <label class="row hint" style="gap:6px"><input type="checkbox" id="fovOnly"> Only what a chest-mounted iPhone sees (about ±30°, the blue wedge). Hazards that leave it are remembered for 4 s within 2.6 m, like the app.</label>
   </section>
 
   <section class="panel stack">
@@ -275,7 +275,7 @@ function loadPreset(name) {
 const QF = { corridorHalfWidth: 0.45, standingFrontRange: 2.5, standingFrontLevel: 0.85,
              walkingSpeed: 0.25, approachSpeed: 0.15, maxTimeToContact: 4.0, veerSpeed: 0.2, veerRange: 1.5, veerLevel: 0.7,
              noveltyRange: 1.5, noveltySeconds: 0.6, noveltyLevel: 0.55, noveltyCooldown: 1.5, warmUpSeconds: 1.5,
-             movingObstacleSpeed: 0.6, movingObstacleRange: 2.2, memorySeconds: 4, memoryRadius: 2.5 };
+             movingObstacleSpeed: 0.6, movingObstacleRange: 2.2, memorySeconds: 4, memoryRadius: 2.6 };   // ObstacleMemory.holdSeconds / maxRadius
 const att = { positions: [], start: 0, lastNovelty: -100, last: null, speed: 0, on: true };
 function attentionReset() {
   att.positions = []; att.start = performance.now() / 1000; att.last = null; att.speed = 0;
