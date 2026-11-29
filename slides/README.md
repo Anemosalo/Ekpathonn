@@ -7,10 +7,10 @@
 | [`TALKING_POINTS.md`](TALKING_POINTS.md) | What we say out loud for each slide: everything that was taken off the slides to keep one message per slide. |
 | [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | **Read before presenting.** How to make the pitch accessible: live subtitles, a QR code to a live transcript, alt text and more. |
 | [`LIVE.md`](LIVE.md) | The page the live-captions QR code opens. On the day, paste the live transcription link into it. Don't move or rename it. |
-| [`TRANSCRIPT.md`](TRANSCRIPT.md) | The page the second QR code opens: the spoken script in Greek and English, with what each slide shows. Keep it in step with the speaker notes. Don't move or rename it. |
+| [`TRANSCRIPT.md`](TRANSCRIPT.md) | The spoken script (linked from `LIVE.md`, no QR code of its own) in Greek and English, with what each slide shows. Keep it in step with the speaker notes. Don't move or rename it. |
 | [`live/`](live/README.md) | Our live captions: `speaker.html` listens in Chrome, `index.html` shows the text on phones. `LIVE.md` links to it. How to run it on the day is in `live/README.md`. |
 
-10 slides, all in the Compass brand: 1 title, 2 problem, 3 solution, 4 demo (a plain slide for the video), 5 market, 6 what exists today, 7 business model, 8 plan, 9 team, 10 thanks. The speaker notes hold the spoken script for each slide and the backup answers for jury questions. Slides 4, 9 and 10 have no notes yet, and slide 9 still needs the four team members' roles, studies and photos.
+9 slides, all in the Compass brand: 1 title, 2 problem, 3 solution, 4 demo (a 16:9 slot for the video, and how Compass is built today and next), 5 what exists today, 6 market and business model, 7 plan, 8 team, 9 thanks. The speaker notes hold the 3-minute spoken script for each slide, with the seconds for each, and the backup answers for jury questions. Slide 8 still needs the four team members' roles, studies and photos.
 
 ## Editing as a team
 
@@ -29,23 +29,25 @@ The deck follows the Compass look from `video/GLASSES_BRIEF.md` and `video/STORY
 | | Rule |
 |---|---|
 | **Logo** | `brand/compass-logo.svg` (mark + wordmark) and `brand/compass-mark.svg`. Redrawn from the film's end card, since there was no logo file. Large on the title and thanks slides, small in the footer of every other slide. `brand/make_logo.py` redraws it. |
-| **Backgrounds** | Three, in turn from slide to slide: ink `#050607` (the film's), deep blue `#0C1A2E` (from the logo's blue) and graphite `#15191F`. Slides 1, 4, 7 and 10 are ink, 2, 5 and 8 blue, 3, 6 and 9 graphite. The slides with the glasses renders sit on ink, because the renders were made on that colour. No event template, no sponsor logos. |
+| **Backgrounds** | Three, in turn from slide to slide: ink `#050607` (the film's), deep blue `#0C1A2E` (from the logo's blue) and graphite `#15191F`. Slides 1, 4, 6 and 9 are ink, 2 and 7 blue, 3, 5 and 8 graphite. The slides with the glasses renders sit on ink, because the renders were made on that colour. No event template, no sponsor logos. |
 | **Hazard colours** | Only for a hazard type, always next to a word: drop `#FF3C32`, object `#FFA028`, wall `#5A96FF`. |
-| **Accent** | Mint `#3EE6A8`, only to point out the one or two things that matter on a slide: the 98%, the Compass row, the €349 price and the profit on slide 7, the stage we're in now, the sensor markers. Never for a hazard. |
+| **Accent** | Mint `#3EE6A8`, only to point out the one or two things that matter on a slide: the 98%, the Compass row on slide 5, the 94, the €349 price and the profit on slide 6, the tester's words on slide 7, the stage we're in now, the sensor markers. Never for a hazard. |
 | **Neutrals** | White, plus surfaces and hairlines made from the slide's own background mixed with white (5%, 9%, 17%, 30%), so they sit right on all three backgrounds. |
-| **Tables** | A header row with a light fill, alternate rows lightly banded, thin rules between rows, no vertical lines. Drawn ✓ and ✗ marks instead of words (the words stay in the cells, hidden, for screen readers). The Compass row is tinted with the accent. |
+| **Tables** | A header row with a light fill, alternate rows lightly banded, thin rules between rows, no vertical lines. Drawn ✓ and ✗ marks instead of words (the words stay in the cells, hidden, for screen readers). The Compass row is tinted with the accent. In the price column, a bar as long as the price is high (€9.999 is the full width). |
 | **Text colours** | Titles and body `#FFFFFF`. Secondary text, labels and footnotes are the slide's background mixed with white (78%, 62%, 56%), so they take the background's hue instead of a flat grey. All at least 4.5:1. |
 | **Font** | **Geologica**, Bold for titles and numbers, Regular for text. It is embedded in the `.pptx`. To type new text in it, install it from [Google Fonts](https://fonts.google.com/specimen/Geologica). The logo's wordmark is Inter, as in the film, drawn as outlines. |
 | **Sizes** | Titles 44 pt. Key sentence 24 pt. Body 20–24 pt. Labels 16–18 pt. Footnotes 13 pt. Big numbers 44–88 pt. |
 | **Layout** | Safety margins: 96 pt left and right, about 52 pt at the top and 40 pt at the bottom. Nothing goes outside them. Title and key sentence at the top, the content in between, and a footer with the small logo, the sources and the slide number. |
-| **QR codes** | Slides 1 and 10: two QR codes under the glasses render, one for live captions (`LIVE.md`) and one for the script (`TRANSCRIPT.md`). Slides 2–9: a small live-captions QR code in the top-right corner. Every code has its link written under it and alt text. Dark modules on a white square, so every phone camera reads it. The codes point to `main`, so they work once this branch is merged. |
+| **QR codes** | Slides 1 and 9: one live-captions QR code (`LIVE.md`) in the bottom-right corner, on the safety margins. Slides 2–8: a small live-captions QR code in the top-right corner. The code has its link written under it and alt text. Dark modules on a white square, so every phone camera reads it. The codes point to `main`, so they work once this branch is merged. |
 | **Titles** | Every slide's title is in the real title placeholder, so screen readers and **Check Accessibility** find it. |
-| **Grouping** | Group by spacing first, then a hairline. A box only where it means something (the flow on slide 7, the sound tiles). Spacing steps of 8, 16, 24, 32, 48 and 64 pt, with more space above a heading than below it. |
+| **Grouping** | Group by spacing first, then a hairline. A box only where it means something (the tester's words on slide 7, the sound tiles). Spacing steps of 8, 16, 24, 32, 48 and 64 pt, with more space above a heading than below it. |
 | **Banned** | Following the [Impeccable](https://github.com/pbakaus/impeccable) design rules: small labels above headings ("eyebrows"), a big number with a small label and an accent inside a card, rows of equal cards as structure, Unicode symbols standing in for drawn icons, decorative "pills", a bar down one side of a box, gradient text, particles or glow. |
 
-Images are in `art/`: `problem-scene.svg` (slide 2) and two crops of the glasses stills from `video/glasses/stills/` (slides 1, 3 and 10). Every image has alt text.
+Images are in `art/`: `problem-scene.svg` (slide 2) and two crops of the glasses stills from `video/glasses/stills/` (slides 1, 3 and 9). Every image has alt text.
 
-Slide 4 is deliberately a plain slide that says "Demo": the demo video plays there.
+Slide 4 has a grey 16:9 frame where the demo video goes: insert the video, size it to the frame and delete the frame. Set the video to **Play Full Screen** so it fills the screen when it plays.
+
+On slide 8, each grey rectangle is a photo frame: select it, choose **Shape Format → Shape Fill → Picture**, pick the photo, and delete the word "φωτογραφία". Then replace "Ρόλος στην ομάδα" and "Σπουδές".
 
 The sizes are below the 24 pt / 36 pt in `ACCESSIBILITY.md` (on a standard-size slide they work out to about 16 pt body and 29 pt titles), because the deck looked empty at those sizes. Live subtitles, alt text and the shared copy of the deck from that checklist still apply.
 

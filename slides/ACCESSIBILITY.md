@@ -16,7 +16,7 @@ The goal: **anyone in the room can follow the pitch**, including deaf and hard-o
 - [ ] **A QR code for live transcription on phones.** Put a QR code on the **title slide** and keep a small copy in a corner of every slide. It should open a live transcript of what we say, which also lets people read in their own language.
   - We built our own: [`slides/live/`](live/README.md). A teammate's Chrome listens and the audience reads along on the page the QR code opens. (The Microsoft Translator app's conversation mode was the first idea, but it doesn't handle Greek reliably.)
   - Test it before the pitch. Write down which service we used and the exact steps here.
-- [ ] **A QR code for the written script, as a fallback.** If the live service or the Wi-Fi fails, people can still read what we say. Put the full spoken script (Greek, plus an English version) in `slides/TRANSCRIPT.md`, and link it with a second QR code.
+- [ ] **A QR code for the written script, as a fallback.** If the live service or the Wi-Fi fails, people can still read what we say. Put the full spoken script (Greek, plus an English version) in `slides/TRANSCRIPT.md`, linked from the live-captions page (`LIVE.md`). There is no separate QR code for it on the slides.
   - The script is the speaker notes. Today only 5 of the 9 slides have them, so fill in the rest.
 - [ ] Show a **short link under every QR code** (for example a GitHub URL) for anyone who can't scan.
 - [ ] **The demo video already has burned-in subtitles** (Greek, plus an English line), and the sounds are shown on screen as the live map. Keep it that way in any new cut.
@@ -50,7 +50,7 @@ The goal: **anyone in the room can follow the pitch**, including deaf and hard-o
 ## 5. Before we present (5-minute check)
 
 - [ ] Live subtitles work on the venue's laptop and microphone, in Greek.
-- [ ] Both QR codes open the right pages on a phone using mobile data, not just the venue Wi-Fi.
+- [ ] The QR code opens the right page on a phone using mobile data, not just the venue Wi-Fi.
 - [ ] The PowerPoint Accessibility Checker shows no errors.
 - [ ] The video plays with sound, and its subtitles are readable from the back of the room.
 - [ ] Mention it in the pitch in one sentence, for example: "Our presentation is accessible too: live subtitles, a QR code for the transcript, and alt text on every image."
