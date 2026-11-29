@@ -58,7 +58,7 @@ What we say in the pitch, slide by slide, and what the screen shows. English bel
 
 ### 8. Η ομάδα
 
-**Στην οθόνη:** Τα τέσσερα μέλη της ομάδας EchoSTEM, με φωτογραφία, ρόλο και σπουδές: Έλενα Παλαιοκώστα, Δήμος Βασαλάκης, Άνεμος Αλούπης, Φάνης Παπασπύρου.
+**Στην οθόνη:** Τα τέσσερα μέλη της ομάδας EchoSTEM, με φωτογραφία, ρόλο και QR code για το LinkedIn: Έλενα Παλαιοκώστα, Δήμος Βασαλάκης, Άνεμος Αλέξανδρος Αλούπης, Φάνης Παπασπύρου.
 
 Είμαστε η EchoSTEM: η Έλενα, ο Δήμος, ο Άνεμος κι εγώ, ο Φάνης.
 
@@ -114,7 +114,7 @@ A blind person has already tried the prototype and said it works. In the first s
 
 ### 8. The team
 
-**On screen:** The four members of team EchoSTEM, with photo, role and studies: Elena Palaiokosta, Dimos Vasalakis, Anemos Aloupis, Fanis Papaspyrou.
+**On screen:** The four members of team EchoSTEM, with photo, role and a LinkedIn QR code: Elena Palaiokosta, Dimos Vasalakis, Anemos Alexandros Aloupis, Fanis Papaspyrou.
 
 We're EchoSTEM: Elena, Dimos, Anemos and me, Fanis.
 

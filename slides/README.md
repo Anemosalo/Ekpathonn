@@ -10,7 +10,7 @@
 | [`TRANSCRIPT.md`](TRANSCRIPT.md) | The spoken script (linked from `LIVE.md`, no QR code of its own) in Greek and English, with what each slide shows. Keep it in step with the speaker notes. Don't move or rename it. |
 | [`live/`](live/README.md) | Our live captions: `speaker.html` listens in Chrome, `index.html` shows the text on phones. `LIVE.md` links to it. How to run it on the day is in `live/README.md`. |
 
-9 slides, all in the Compass brand: 1 title, 2 problem, 3 solution, 4 demo (a link to the demo film on YouTube, and how Compass is built today and next), 5 what exists today, 6 market and business model, 7 plan, 8 team, 9 thanks. The speaker notes hold the 3-minute spoken script for each slide, with the seconds for each, and the backup answers for jury questions. Slide 8 still needs the four team members' roles, studies and photos.
+9 slides, all in the Compass brand: 1 title, 2 problem, 3 solution, 4 demo (a link to the demo film on YouTube, and how Compass is built today and next), 5 what exists today, 6 market and business model, 7 plan, 8 team, 9 thanks. The speaker notes hold the 3-minute spoken script for each slide, with the seconds for each, and the backup answers for jury questions. Slide 8 has the four team members' photos, roles (drafts from the git history, to be edited) and LinkedIn QR codes.
 
 ## Editing as a team
 
@@ -47,7 +47,7 @@ Images are in `art/`: `problem-scene.svg` (slide 2) and two crops of the glasses
 
 Slide 4 links to the demo film on YouTube (unlisted): https://youtu.be/9-lQfwebTiE. The 16:9 frame shows a still from the film with a play button, and clicking the frame, the button or the link line under it opens the video in the browser. The embedded video didn't play, so the film is no longer inside the deck. Have the YouTube tab ready before the pitch, in case the venue's network is slow.
 
-On slide 8, each grey rectangle is a photo frame: select it, choose **Shape Format → Shape Fill → Picture**, pick the photo, and delete the word "φωτογραφία". Then replace "Ρόλος στην ομάδα" and "Σπουδές".
+On slide 8, each column has a photo, the name, a role and a LinkedIn QR code with the LinkedIn name. The roles are drafts from what each of us committed, so edit them freely. Where we study is left out on purpose. To swap a photo, right-click it → **Change Picture**; a photo frame is 4 × 4.33 in. A QR code must be the person's own LinkedIn code: scan it with a phone after any change.
 
 The sizes are below the 24 pt / 36 pt in `ACCESSIBILITY.md` (on a standard-size slide they work out to about 16 pt body and 29 pt titles), because the deck looked empty at those sizes. Live subtitles, alt text and the shared copy of the deck from that checklist still apply.
 
