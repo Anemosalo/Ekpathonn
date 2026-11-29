@@ -12,6 +12,7 @@ struct ARCameraPreview: UIViewRepresentable {
         view.session = session
         view.scene = SCNScene()
         view.automaticallyUpdatesLighting = false
+        view.backgroundColor = .black
         view.preferredFramesPerSecond = 30
         view.contentMode = .scaleAspectFill
         view.clipsToBounds = true
@@ -36,10 +37,11 @@ struct ARCameraPreview: UIViewRepresentable {
 struct CameraHUDView: View {
     @ObservedObject var engine: CompassEngine
     @ObservedObject var hud: CompassLiveHUD
-    var isFullscreen: Bool = false
-    var onToggleFullscreen: (() -> Void)? = nil
+    /// Room kept clear for the home screen's glass controls above and below the camera.
+    var topInset: CGFloat = 64
+    var bottomInset: CGFloat = 52
 
-    private static let amber = Color(red: 0.96, green: 0.68, blue: 0.0)
+    private static let amber = CompassStyle.stepUp
 
     var body: some View {
         GeometryReader { geo in
@@ -48,7 +50,7 @@ struct CameraHUDView: View {
             let playingIDs = Set(hud.playing.map { $0.id })
             let verifierText = verifierPillText
             let chokeGap = activeChokeGapWidth
-            let topClearance: CGFloat = 56 + (verifierText != nil ? 36 : 0) + (chokeGap != nil ? 36 : 0)
+            let topClearance: CGFloat = topInset + 8 + (verifierText != nil ? 40 : 0) + (chokeGap != nil ? 40 : 0)
 
             ZStack {
                 // Non-interactive live visual layer summarized as one VoiceOver element.
@@ -74,9 +76,8 @@ struct CameraHUDView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(hudAccessibilitySummary)
 
-                // Top HUD (state chip, scene, speed, verifier pill, choke pill, callout banner, fullscreen toggle) + bottom 9-slice LiDAR strip
-                VStack(spacing: 6) {
-                    topBar
+                // Verifier pill, narrow-gap pill and the spoken-callout banner, under the home screen's top bar.
+                VStack(spacing: 8) {
                     if let verifierText = verifierText {
                         verifierPill(text: verifierText)
                             .accessibilityHidden(true)
@@ -89,16 +90,9 @@ struct CameraHUDView: View {
                         calloutBanner(text: banner)
                     }
                     Spacer()
-                    if engine.showDescriptionCaption && !engine.lastDescription.isEmpty {
-                        descriptionCaptionCard
-                    }
-                    if isFullscreen && engine.mode != .testTone {
-                        TalkButton(engine: engine, style: .overlay)
-                    }
-                    lidarSliceStrip
-                        .accessibilityHidden(true)
                 }
-                .padding(10)
+                .padding(.horizontal, 16)
+                .padding(.top, topInset + 8)
             }
             .clipped()
         }
@@ -144,8 +138,8 @@ struct CameraHUDView: View {
             // plotted at the same distance→Y mapping as the markers so inside rails == PATH, outside == muted.
             let halfTan = max(0.2, tan(CGFloat(hud.cameraHFOV) / 2))
             let halfWidthM: CGFloat = CGFloat(hud.corridorHalfWidth)
-            let railColor: Color = isChokePoint ? Self.amber : (hasActiveInCenter ? .orange : .green.opacity(0.85))
-            let dashPattern: [CGFloat] = isChokePoint ? [4, 3] : [7, 5]
+            let railColor: Color = isChokePoint ? Self.amber : (hasActiveInCenter ? CompassStyle.object : CompassStyle.accent.opacity(0.75))
+            let dashPattern: [CGFloat] = isChokePoint ? [4, 4] : [2, 7]
 
             func railPoint(side: CGFloat, distance: CGFloat) -> CGPoint {
                 let angle = atan2(side * halfWidthM, distance)
@@ -162,10 +156,10 @@ struct CameraHUDView: View {
                     let pt = railPoint(side: side, distance: d)
                     if i == 0 { rail.move(to: pt) } else { rail.addLine(to: pt) }
                 }
-                context.stroke(rail, with: .color(.black.opacity(0.55)),
-                               style: StrokeStyle(lineWidth: 4.5, lineCap: .round, dash: dashPattern))
+                context.stroke(rail, with: .color(.black.opacity(0.3)),
+                               style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: dashPattern))
                 context.stroke(rail, with: .color(railColor),
-                               style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: dashPattern))
+                               style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: dashPattern))
             }
         }
         .allowsHitTesting(false)
@@ -273,7 +267,7 @@ struct CameraHUDView: View {
 
         let dotPadX = min(CGFloat(12), width / 2)
         let dotMinY = min(topClearance, height / 2)
-        let dotMaxY = max(dotMinY, height - 52)
+        let dotMaxY = max(dotMinY, height - bottomInset)
         let placedDots: [PlacedDot] = onScreen.compactMap { entry in
             guard !badgeIDs.contains(entry.item.id) else { return nil }
             let x = min(max(entry.rawXFrac * width, dotPadX), max(dotPadX, width - dotPadX))
@@ -322,7 +316,7 @@ struct CameraHUDView: View {
         let spacing: CGFloat = 6
         let halfH = badgeHeight / 2
         let minY = min(topClearance + halfH, overlayHeight / 2)
-        let maxY = max(minY, overlayHeight - 52 - halfH)
+        let maxY = max(minY, overlayHeight - bottomInset - halfH)
         let startY = min(max(baseY, minY), maxY)
 
         func makeRect(at y: CGFloat) -> CGRect {
@@ -406,7 +400,7 @@ struct CameraHUDView: View {
                 HStack(spacing: 4) {
                     if isPlaying, let role = item.role {
                         Text(role.uppercased())
-                            .font(.system(size: 10, weight: .black))
+                            .font(.system(size: 10, weight: .bold))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
                             .background(accent)
@@ -414,7 +408,7 @@ struct CameraHUDView: View {
                             .clipShape(Capsule())
                     }
                     Text(title)
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(isPlaying ? .white : .white.opacity(0.88))
                         .lineLimit(1)
                 }
@@ -434,16 +428,13 @@ struct CameraHUDView: View {
                     .frame(height: 3)
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(Color.black.opacity(0.88))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .glassCard(12)
             .overlay(
-                RoundedRectangle(cornerRadius: 7)
-                    .stroke(isPlaying ? accent : Color.white.opacity(0.35),
-                            style: StrokeStyle(lineWidth: isPlaying ? 1.5 : 1,
-                                               dash: isPlaying ? [] : [3, 3]))
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(isPlaying ? accent : Color.white.opacity(0.0), lineWidth: 1.5)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 7))
             .frame(maxWidth: 156)
         }
     }
@@ -464,111 +455,12 @@ struct CameraHUDView: View {
         .accessibilityHidden(true)
     }
 
-    // MARK: - Top & Bottom Strips
-
-    private var topBar: some View {
-        HStack(spacing: 8) {
-            topStatusPill
-                .accessibilityHidden(true)
-
-            Spacer(minLength: 4)
-
-            if let onToggle = onToggleFullscreen {
-                Button(action: onToggle) {
-                    Image(systemName: isFullscreen ? "xmark" : "arrow.up.left.and.arrow.down.right")
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .background(Color.black.opacity(0.82))
-                        .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
-                        .clipShape(Circle())
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isFullscreen ? "Close fullscreen camera" : "Fullscreen camera")
-            }
-        }
-    }
-
-    private var topStatusPill: some View {
-        let isSounding = !hud.playing.isEmpty
-
-        return HStack(spacing: 6) {
-            if engine.mode != .testTone {
-                HStack(spacing: 4) {
-                    Image(systemName: isSounding ? "speaker.wave.2" : "speaker.slash")
-                    Text(isSounding ? "Sounding" : "Quiet")
-                }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(isSounding ? .black : .white)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .background(isSounding ? Color.orange : Color(white: 0.36))
-                .clipShape(Capsule())
-                .fixedSize()
-            }
-
-            if engine.mode == .live {
-                if !engine.contextScene.isEmpty {
-                    Text(engine.contextScene)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                    if engine.contextMode == .alert {
-                        Text("ALERT")
-                            .font(.footnote.weight(.bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(Color.red)
-                            .clipShape(Capsule())
-                            .fixedSize()
-                    }
-                } else {
-                    Text(engine.aiContextEnabled ? "LiDAR (AI waiting)" : "LiDAR only")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                }
-
-                Text("·")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .fixedSize()
-
-                Text(hud.walkingSpeed > 0.25
-                     ? String(format: "%.1f m/s", hud.walkingSpeed)
-                     : "Still")
-                    .font(.footnote.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.92))
-                    .fixedSize()
-            } else if engine.mode == .numbers {
-                Text("Preview")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .fixedSize()
-            } else {
-                Text("Test tone")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .fixedSize()
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Color.black.opacity(0.82))
-        .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1))
-        .clipShape(Capsule())
-    }
-
     private func verifierPill(text: String) -> some View {
         HStack {
             HStack(spacing: 5) {
                 Image(systemName: "checkmark.shield.fill")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(CompassStyle.accent)
                     .accessibilityHidden(true)
                 Text(text)
                     .font(.footnote.weight(.semibold).monospacedDigit())
@@ -576,11 +468,9 @@ struct CameraHUDView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Color.black.opacity(0.82))
-            .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1))
-            .clipShape(Capsule())
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassCapsule()
 
             Spacer(minLength: 0)
         }
@@ -599,11 +489,10 @@ struct CameraHUDView: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Color.black.opacity(0.84))
-            .overlay(Capsule().stroke(Self.amber.opacity(0.85), lineWidth: 1.2))
-            .clipShape(Capsule())
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .glassCapsule()
+            .overlay(Capsule().strokeBorder(Self.amber.opacity(0.7), lineWidth: 1))
 
             Spacer(minLength: 0)
         }
@@ -614,18 +503,15 @@ struct CameraHUDView: View {
         HStack(spacing: 6) {
             Image(systemName: "speaker.wave.2.fill")
                 .font(.headline)
-                .foregroundStyle(.orange)
+                .foregroundStyle(CompassStyle.accent)
                 .accessibilityHidden(true)
             Text(text)
                 .font(.headline)
                 .foregroundStyle(.white)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(Color.black.opacity(0.82))
-        .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1))
-        .clipShape(Capsule())
-        .shadow(radius: 4)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .glassCapsule()
         .accessibilityElement(children: .combine)
     }
 
@@ -663,76 +549,6 @@ struct CameraHUDView: View {
         return summary
     }
 
-    private var descriptionCaptionCard: some View {
-        HStack(spacing: 8) {
-            Image(systemName: engine.isListening ? "mic.fill" : (engine.isDescribing ? "sparkles" : "waveform"))
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.cyan)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                if !engine.lastHeard.isEmpty {
-                    Text("«\(engine.lastHeard)»")
-                        .font(.caption.italic())
-                        .foregroundStyle(.white.opacity(0.7))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Text(engine.lastDescription)
-                    .font(.subheadline)
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(Color.black.opacity(0.88))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(Color.white.opacity(0.18), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .accessibilityElement(children: .combine)
-    }
-
-    private var lidarSliceStrip: some View {
-        HStack(spacing: 2) {
-            ForEach(Array(hud.slices.enumerated()), id: \.offset) { _, slice in
-                let isDrop = slice.dropDistance != nil
-                let isStepUp = !isDrop && slice.stepUpDistance != nil
-                VStack(spacing: 2) {
-                    if let dropD = slice.dropDistance {
-                        Text(String(format: "↓%.1f", dropD))
-                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    } else if let upD = slice.stepUpDistance {
-                        Text(String(format: "↑%.1f", upD))
-                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.black)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    } else {
-                        Text(slice.distance.map { String(format: "%.1f", $0) } ?? "–")
-                            .font(.system(size: 12, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(isDrop ? Color.white.opacity(0.85) : (isStepUp ? Color.black.opacity(0.75) : sliceColor(slice.distance)))
-                        .frame(height: 5)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
-                .padding(.horizontal, 1)
-                .background(isDrop ? Color.red : (isStepUp ? Self.amber : Color.black.opacity(0.78)))
-                .clipShape(RoundedRectangle(cornerRadius: 5))
-            }
-        }
-    }
-
     // MARK: - Helpers
 
     private var activeChokeGapWidth: Float? {
@@ -751,16 +567,10 @@ struct CameraHUDView: View {
 
     private func hazardColor(_ type: HazardType) -> Color {
         switch type {
-        case .drop: return .red
-        case .wall: return .cyan
-        case .object: return .orange
+        case .drop: return CompassStyle.drop
+        case .wall: return CompassStyle.wall
+        case .object: return CompassStyle.object
         }
     }
 
-    private func sliceColor(_ distance: Float?) -> Color {
-        guard let d = distance else { return .white.opacity(0.18) }
-        if d < 1.0 { return .red }
-        if d < 2.0 { return .orange }
-        return .green
-    }
 }

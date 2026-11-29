@@ -6,7 +6,7 @@ import SwiftUI
 /// VoiceOver: double-tap starts listening, double-tap again sends. The two-finger double-tap (magic tap)
 /// does the same from anywhere in the app (set on the root view in ContentView).
 struct TalkButton: View {
-    enum Style { case overlay, row }
+    enum Style { case hero, overlay, row }
 
     @ObservedObject var engine: CompassEngine
     var style: Style = .overlay
@@ -33,6 +33,7 @@ struct TalkButton: View {
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(accessibilityLabel)
+            .accessibilityValue(accessibilityValue)
             .accessibilityHint(greek
                 ? "Πάτα δύο φορές για να μιλήσεις, και ξανά δύο φορές για να στείλεις την ερώτηση."
                 : "Double-tap to speak, then double-tap again to send your question.")
@@ -44,35 +45,119 @@ struct TalkButton: View {
 
     @ViewBuilder private var content: some View {
         switch style {
+        case .hero: heroContent
         case .overlay: overlayContent
         case .row: rowContent
         }
     }
 
-    // Big capsule on the full-screen camera view: easy to find and hold with a thumb.
-    private var overlayContent: some View {
-        HStack(spacing: 10) {
-            icon.font(.title3.weight(.bold))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.headline)
+    // Home screen: a large target over the lower part of the screen, findable by touch without aiming.
+    private var heroContent: some View {
+        let ready = !engine.isListening && !engine.isSpeakingDescription && !engine.isDescribing
+        return VStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(ready ? Color.black : Color.white.opacity(0.16))
+                    .frame(width: 84, height: 84)
+                icon
+                    .font(.system(size: 34, weight: .semibold))
+                    .foregroundStyle(ready ? CompassStyle.accent : .white)
+            }
+            .scaleEffect(engine.isListening && pulse ? 1.08 : 1)
+            VStack(spacing: 4) {
+                Text(title)
+                    .font(.title2.weight(.bold))
                 if let sub = subtitle {
-                    Text(sub).font(.caption).opacity(0.85)
+                    Text(sub)
+                        .font(.body)
+                        .opacity(0.65)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+        }
+        .foregroundStyle(ready ? Color.black : Color.white)
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 36, style: .continuous)
+            if ready {
+                shape.fill(Color.white)
+            } else if engine.isListening {
+                shape.fill(CompassStyle.drop)
+            } else {
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+            }
+        }
+        .overlay {
+            if engine.isListening {
+                RoundedRectangle(cornerRadius: 36, style: .continuous)
+                    .strokeBorder(CompassStyle.drop.opacity(pulse ? 0.0 : 0.6), lineWidth: pulse ? 12 : 2)
+                    .scaleEffect(pulse ? 1.04 : 1.0)
+            }
+        }
+        .scaleEffect(pressed && !engine.isListening ? 0.98 : 1)
+        .animation(engine.isListening ? .easeOut(duration: 1.0).repeatForever(autoreverses: false) : .default,
+                   value: pulse)
+        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: pressed)
+        .animation(.easeInOut(duration: 0.2), value: engine.isListening)
+        .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
+    }
+
+    // The one primary control on the home screen: big enough to find and hold with a thumb, without looking.
+    private var overlayContent: some View {
+        let ready = !engine.isListening && !engine.isSpeakingDescription && !engine.isDescribing
+        return HStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(ready ? Color.black : Color.white.opacity(0.18))
+                    .frame(width: 44, height: 44)
+                icon
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(ready ? CompassStyle.accent : .white)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.headline)
+                if let sub = subtitle {
+                    Text(sub)
+                        .font(.subheadline)
+                        .opacity(0.65)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
             }
             Spacer(minLength: 0)
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity, minHeight: 64)
-        .background(tint.opacity(0.94))
-        .overlay(Capsule().stroke(Color.white.opacity(engine.isListening ? 0.9 : 0.22),
-                                  lineWidth: engine.isListening ? 3 : 1))
-        .clipShape(Capsule())
-        .scaleEffect(engine.isListening ? (pulse ? 1.03 : 0.99) : (pressed ? 0.97 : 1))
-        .animation(engine.isListening ? .easeInOut(duration: 0.6).repeatForever(autoreverses: true) : .easeOut(duration: 0.15),
+        .foregroundStyle(ready ? Color.black : Color.white)
+        .padding(.leading, 10)
+        .padding(.trailing, 18)
+        .frame(maxWidth: .infinity, minHeight: 68)
+        .background {
+            if ready {
+                Capsule().fill(Color.white)
+            } else if engine.isListening {
+                Capsule().fill(CompassStyle.drop)
+            } else {
+                Capsule().fill(.ultraThinMaterial)
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+            }
+        }
+        .overlay {
+            if engine.isListening {
+                Capsule()
+                    .strokeBorder(CompassStyle.drop.opacity(pulse ? 0.0 : 0.6), lineWidth: pulse ? 10 : 2)
+                    .scaleEffect(pulse ? 1.06 : 1.0)
+            }
+        }
+        .scaleEffect(pressed && !engine.isListening ? 0.97 : 1)
+        .animation(engine.isListening ? .easeOut(duration: 1.0).repeatForever(autoreverses: false) : .default,
                    value: pulse)
-        .animation(.easeOut(duration: 0.12), value: pressed)
-        .shadow(radius: 4)
+        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: pressed)
+        .animation(.easeInOut(duration: 0.2), value: engine.isListening)
+        .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
     }
 
     // Row in the settings form.
@@ -108,12 +193,6 @@ struct TalkButton: View {
         return "mic.fill"
     }
 
-    private var tint: Color {
-        if engine.isListening { return .red }
-        if engine.isSpeakingDescription { return Color(red: 0.55, green: 0.12, blue: 0.12) }
-        return .blue
-    }
-
     private var title: String {
         if engine.isListening { return greek ? "Σε ακούω…" : "Listening…" }
         if engine.isDescribing { return greek ? "Σκέφτομαι…" : "Thinking…" }
@@ -126,6 +205,12 @@ struct TalkButton: View {
         if engine.isDescribing { return nil }
         if engine.isSpeakingDescription { return greek ? "ή κράτα και ρώτα ξανά" : "or hold to ask again" }
         return greek ? "Κράτα και μίλα · πάτα για «τι βλέπω»" : "Hold and speak · tap for “what’s ahead”"
+    }
+
+    /// The last answer, so a VoiceOver user can hear it again without an extra element to swipe to.
+    private var accessibilityValue: String {
+        guard !engine.isListening, !engine.isDescribing, !engine.lastDescription.isEmpty else { return "" }
+        return engine.lastDescription
     }
 
     private var accessibilityLabel: String {

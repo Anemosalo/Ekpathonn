@@ -1,308 +1,337 @@
 import SwiftUI
 import UIKit
 
+/// Home, built for someone who can't see it: guidance starts by itself, and there are only two things to find,
+/// Ask Compass (a big button over the lower part of the screen) and Settings (small, top right, last for
+/// VoiceOver). The camera stays behind them for sighted helpers, low-vision users and demos; VoiceOver skips it.
 struct ContentView: View {
-    private enum MainView: String {
-        case camera
-        case radar
-    }
+    enum MainView: String { case camera, radar }
 
     @StateObject private var engine = CompassEngine()
     @AppStorage("compass.mainView") private var mainView: MainView = .camera
-    @State private var fullscreenCamera = false
-    @State private var showDeveloper = false
+    @State private var showSettings = false
 
     var body: some View {
-        NavigationStack {
-            Form {
-                cameraAndModeSection
+        GeometryReader { geo in
+            let safe = geo.safeAreaInsets
+            ZStack {
+                Color.black.ignoresSafeArea()
 
-                if engine.mode == .testTone {
-                    testToneSection
+                if mainView == .camera {
+                    CameraHUDView(engine: engine, hud: engine.hud,
+                                  topInset: safe.top + 60,
+                                  bottomInset: safe.bottom + (engine.mode == .testTone ? 330 : geo.size.height * 0.36 + 70))
+                        .accessibilityHidden(true)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
                 } else {
-                    askCompassSection
+                    RadarHomeView(hud: engine.hud)
+                        .accessibilityHidden(true)
+                        .padding(.top, 72)
+                        .padding(.bottom, geo.size.height * 0.36 + 70)
+                        .padding(.horizontal, 8)
+                        .transition(.opacity)
                 }
 
-                soundAndWarningsSection
-                headTrackingSection
-                aiVisionSection
-                developerSection
+                chrome(height: geo.size.height)
             }
-            .navigationTitle("Compass")
+            .animation(.easeInOut(duration: 0.25), value: mainView)
+            .animation(.spring(response: 0.35, dampingFraction: 0.9), value: engine.showDescriptionCaption)
+            .animation(.spring(response: 0.35, dampingFraction: 0.9), value: engine.mode)
+        }
+        .preferredColorScheme(.dark)
+        .tint(CompassStyle.accent)
+        .sheet(isPresented: $showSettings) {
+            SettingsView(engine: engine)
         }
         // VoiceOver magic tap (two-finger double-tap): start / send a spoken question from anywhere.
         .accessibilityAction(.magicTap) { engine.toggleTalk() }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             engine.start()
+            engine.startGuidanceAndAnnounce()
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             engine.stop()
         }
-        .fullScreenCover(isPresented: $fullscreenCamera) {
-            ZStack {
-                Color.black.ignoresSafeArea()
-                CameraHUDView(engine: engine, hud: engine.hud, isFullscreen: true) {
-                    fullscreenCamera = false
-                }
-                .ignoresSafeArea(edges: .bottom)
-            }
-            .accessibilityAction(.magicTap) { engine.toggleTalk() }
-        }
     }
 
-    // MARK: - 1. Camera & mode
-
-    private var cameraAndModeSection: some View {
-        Section {
-            Picker("Mode", selection: $engine.mode) {
-                Text("Live").tag(CompassEngine.Mode.live)
-                Text("Preview").tag(CompassEngine.Mode.numbers)
-                Text("Test tone").tag(CompassEngine.Mode.testTone)
-            }
-            .pickerStyle(.segmented)
-
-            Picker("View", selection: $mainView) {
-                Text("Camera").tag(MainView.camera)
-                Text("Radar").tag(MainView.radar)
-            }
-            .pickerStyle(.segmented)
-
-            if mainView == .camera {
-                if fullscreenCamera {
-                    Color.black
-                        .frame(height: 320)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                        .accessibilityHidden(true)
-                } else {
-                    CameraHUDView(engine: engine, hud: engine.hud, isFullscreen: false) {
-                        fullscreenCamera = true
-                    }
-                    .frame(height: 320)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+    private func chrome(height: CGFloat) -> some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                // For sighted viewers only: the hazard sounds already tell a blind user all of this.
+                StatusCapsule(engine: engine, hud: engine.hud)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 8)
+                GlassIconButton(systemName: "gearshape.fill", label: "Settings") {
+                    showSettings = true
                 }
+                .accessibilitySortPriority(-1)   // last when swiping: Ask Compass comes first
+            }
+
+            Group {
+                if let error = engine.audioError {
+                    NoticePill(text: error, isError: true)
+                } else if engine.status != "Tracking OK" && !engine.status.isEmpty {
+                    NoticePill(text: engine.status)
+                }
+            }
+            .accessibilityHidden(true)
+
+            Spacer()
+
+            if engine.mode == .testTone {
+                TestTonePanel(engine: engine)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
-                RadarPanelView(hud: engine.hud)
-                    .frame(height: 320)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-            }
-
-            if engine.status != "Tracking OK" {
-                Text(engine.status)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-
-            if let error = engine.audioError {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
+                Group {
+                    if engine.showDescriptionCaption && !engine.lastDescription.isEmpty {
+                        AnswerCard(engine: engine)
+                    }
+                    DistanceStrip(hud: engine.hud)
+                }
+                .accessibilityHidden(true)   // the answer is spoken, and is also the Ask button's value
+                TalkButton(engine: engine, style: .hero)
+                    .frame(height: height * 0.36)
+                    .accessibilitySortPriority(1)
             }
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
     }
+}
 
-    // MARK: - 2. Ask Compass
+/// The radar as the home view: you at the bottom, each LiDAR slice drawn out to its distance.
+private struct RadarHomeView: View {
+    @ObservedObject var hud: CompassLiveHUD
 
-    private var askCompassSection: some View {
-        Section {
-            TalkButton(engine: engine, style: .row)
-
-            if !engine.lastHeard.isEmpty {
-                Text("«\(engine.lastHeard)»")
-                    .font(.subheadline.italic())
-                    .foregroundStyle(.secondary)
-            }
-            if !engine.lastDescription.isEmpty {
-                Text(engine.lastDescription)
-                    .font(.subheadline)
-                    .padding(.vertical, 2)
-            }
-        } header: {
-            Text("Ask Compass")
-        } footer: {
-            Text(engine.calloutLanguage == .greek
-                 ? "Κράτα πατημένο, ρώτα (π.χ. «Πού είναι η σκάλα;», «Υπάρχει κάτι μπροστά μου;») και άφησε. Ακούγεται μόνο όσο κρατάς το κουμπί. Με VoiceOver: διπλό άγγιγμα με δύο δάχτυλα οπουδήποτε."
-                 : "Hold, ask (e.g. “Where are the stairs?”, “Is there anything in front of me?”) and let go. The mic only listens while you hold. With VoiceOver: two-finger double-tap anywhere.")
-        }
+    var body: some View {
+        SliceRadar(slices: hud.slices, playing: hud.playing)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+}
 
-    // MARK: - Test tone (Test tone mode only)
+// MARK: - Settings
 
-    private var testToneSection: some View {
-        Section {
-            Picker("Sound", selection: $engine.testType) {
-                Text("Drop").tag(HazardType.drop)
-                Text("Obstacle").tag(HazardType.object)
-            }
-            VStack(alignment: .leading) {
-                Text(engine.hideTestAngle ? "Angle: hidden" : "Angle: \(angleText(engine.testAngle * .pi / 180))")
-                Slider(value: $engine.testAngle, in: -180...180, step: 5)
-                    .accessibilityLabel("Angle")
-                    .accessibilityValue(engine.hideTestAngle ? "Hidden" : angleText(engine.testAngle * .pi / 180))
-            }
-            VStack(alignment: .leading) {
-                Text(String(format: "Distance: %.1f m", engine.testDistance))
-                Slider(value: $engine.testDistance, in: SoundConfig.nearDistance...SoundConfig.farDistance, step: 0.1)
-                    .accessibilityLabel("Distance")
-                    .accessibilityValue(String(format: "%.1f metres", engine.testDistance))
-            }
-            HStack {
-                Button("Random angle") { engine.randomizeTestAngle() }
-                    .buttonStyle(.borderless)
-                Spacer()
-                Button("Reveal") { engine.hideTestAngle = false }
-                    .buttonStyle(.borderless)
-            }
-        } header: {
-            Text("Test tone")
-        } footer: {
-            Text("Tap Random angle, close your eyes, point at the sound, then tap Reveal.")
-        }
-    }
+/// Settings, laid out like the iOS Settings app.
+struct SettingsView: View {
+    @ObservedObject var engine: CompassEngine
+    @AppStorage("compass.mainView") private var mainView: ContentView.MainView = .camera
+    @Environment(\.dismiss) private var dismiss
 
-    // MARK: - 3. Sound & warnings
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Picker(selection: $engine.mode) {
+                        Text("Live guidance").tag(CompassEngine.Mode.live)
+                        Text("Preview, no sound").tag(CompassEngine.Mode.numbers)
+                        Text("Test tone").tag(CompassEngine.Mode.testTone)
+                    } label: {
+                        SettingsLabel("Mode", symbol: "waveform", color: CompassStyle.accent)
+                    }
+                    Picker(selection: $engine.soundStyle) {
+                        ForEach(CompassEngine.SoundStyle.allCases) { style in
+                            Text(style.rawValue).tag(style)
+                        }
+                    } label: {
+                        SettingsLabel("Sound", symbol: "speaker.wave.2.fill", color: .pink)
+                    }
+                    Toggle(isOn: $engine.quietFilter) {
+                        SettingsLabel("Quiet filter", symbol: "moon.fill", color: .indigo)
+                    }
+                    Toggle(isOn: $engine.rememberObstacles) {
+                        SettingsLabel("Remember out of view", symbol: "clock.arrow.circlepath", color: .teal)
+                    }
+                } header: {
+                    Text("Guidance")
+                } footer: {
+                    Text("Quiet filter plays only what is in your path and getting closer, what is new, and drops.")
+                }
 
-    private var soundAndWarningsSection: some View {
-        Section {
-            Picker("Sound style", selection: $engine.soundStyle) {
-                ForEach(CompassEngine.SoundStyle.allCases) { style in
-                    Text(style.rawValue).tag(style)
+                Section {
+                    Picker(selection: $engine.calloutLanguage) {
+                        ForEach(CalloutLanguage.allCases) { lang in
+                            Text(lang.displayName).tag(lang)
+                        }
+                    } label: {
+                        SettingsLabel("Language", symbol: "globe", color: .blue)
+                    }
+                    Toggle(isOn: $engine.voiceCalloutsEnabled) {
+                        SettingsLabel("Stair and step callouts", symbol: "figure.stairs", color: .orange)
+                    }
+                } header: {
+                    Text("Voice")
+                } footer: {
+                    Text("Ask Compass and the spoken callouts use this language.")
+                }
+
+                Section {
+                    Toggle(isOn: $engine.headTracking) {
+                        SettingsLabel("Keep sounds in place", symbol: "airpodspro", color: .gray)
+                    }
+                    .disabled(!engine.headphonesMotionAvailable)
+                    if engine.headTracking {
+                        Button {
+                            engine.recenterHead()
+                        } label: {
+                            SettingsLabel("Recenter: face forward", symbol: "scope", color: .gray)
+                        }
+                    }
+                } header: {
+                    Text("Head tracking")
+                } footer: {
+                    Text(engine.headphonesMotionAvailable
+                         ? "Sounds stay where the obstacle is when you turn your head."
+                         : "Needs AirPods Pro, AirPods (3rd generation or later) or AirPods Max.")
+                }
+
+                Section {
+                    Toggle(isOn: $engine.aiContextEnabled) {
+                        SettingsLabel("Scene understanding", symbol: "sparkles", color: .purple)
+                    }
+                    HStack(spacing: 12) {
+                        SettingsIcon(symbol: "server.rack", color: .gray)
+                        TextField("http://192.168.1.10:8787", text: $engine.contextServerURL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.URL)
+                            .font(.body.monospaced())
+                            .accessibilityLabel("Server address")
+                        Button("Test") { engine.testContextServer() }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Test server connection")
+                    }
+                    HStack(spacing: 12) {
+                        SettingsIcon(symbol: engine.contextActive ? "checkmark" : "antenna.radiowaves.left.and.right",
+                                     color: engine.contextActive ? .green : .gray)
+                        Text(engine.contextStatus)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                    .accessibilityElement(children: .combine)
+                } header: {
+                    Text("AI")
+                } footer: {
+                    Text("Run the backend on a computer on the same Wi-Fi or hotspot. Hazard sounds work without it.")
+                }
+
+                Section {
+                    Picker(selection: $mainView) {
+                        Text("Camera").tag(ContentView.MainView.camera)
+                        Text("Radar").tag(ContentView.MainView.radar)
+                    } label: {
+                        SettingsLabel("Background view", symbol: "camera.fill", color: .gray)
+                    }
+                } header: {
+                    Text("Display")
+                } footer: {
+                    Text("What sighted people see behind the Ask button. It doesn't change the sounds.")
+                }
+
+                Section {
+                    NavigationLink {
+                        DeveloperView(engine: engine)
+                    } label: {
+                        SettingsLabel("Developer", symbol: "hammer.fill", color: .gray)
+                    }
                 }
             }
-            .pickerStyle(.segmented)
-
-            Toggle("Quiet filter", isOn: $engine.quietFilter)
-            Toggle("Voice callouts (stairs & steps)", isOn: $engine.voiceCalloutsEnabled)
-
-            Picker("Language", selection: $engine.calloutLanguage) {
-                ForEach(CalloutLanguage.allCases) { lang in
-                    Text(lang.displayName).tag(lang)
+            .listStyle(.insetGrouped)
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }.fontWeight(.semibold)
                 }
             }
-            .pickerStyle(.segmented)
-
-            Toggle("Remember obstacles and drops out of view", isOn: $engine.rememberObstacles)
-        } header: {
-            Text("Sound & warnings")
         }
+        .preferredColorScheme(.dark)
+        .tint(CompassStyle.accent)
+    }
+}
+
+/// The rounded, coloured icon tile used in iOS Settings.
+struct SettingsIcon: View {
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 29, height: 29)
+            .background(color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+struct SettingsLabel: View {
+    let title: String
+    let symbol: String
+    let color: Color
+
+    init(_ title: String, symbol: String, color: Color) {
+        self.title = title
+        self.symbol = symbol
+        self.color = color
     }
 
-    // MARK: - 4. Head tracking (AirPods)
-
-    private var headTrackingSection: some View {
-        Section {
-            Toggle("Keep sounds in place when I turn my head", isOn: $engine.headTracking)
-                .disabled(!engine.headphonesMotionAvailable)
-            if !engine.headphonesMotionAvailable {
-                Text("Needs AirPods Pro, AirPods (3rd generation or later) or AirPods Max.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            if engine.headTracking {
-                Button("Recenter: face forward, then tap") {
-                    engine.recenterHead()
-                }
-            }
-        } header: {
-            Text("Head tracking (AirPods)")
+    var body: some View {
+        HStack(spacing: 12) {
+            SettingsIcon(symbol: symbol, color: color)
+            Text(title).foregroundStyle(.primary)
         }
     }
+}
 
-    // MARK: - 5. AI vision
+// MARK: - Developer
 
-    private var aiVisionSection: some View {
-        Section {
-            Toggle("Dynamic AI context", isOn: $engine.aiContextEnabled)
+private struct DeveloperView: View {
+    @ObservedObject var engine: CompassEngine
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Server URL")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                HStack {
-                    TextField("http://localhost:8787", text: $engine.contextServerURL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
-                        .font(.footnote.monospaced())
-                        .accessibilityLabel("Server URL")
-                    Button("Test") { engine.testContextServer() }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Test server connection")
-                }
-            }
-
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(engine.contextActive ? Color.green : Color.secondary.opacity(0.4))
-                    .frame(width: 8, height: 8)
-                    .accessibilityHidden(true)
-                Text(engine.contextStatus)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        } header: {
-            Text("AI vision")
-        } footer: {
-            Text("Run the backend on a computer on the same Wi-Fi or hotspot, e.g. http://<host-ip>:8787.")
-        }
-    }
-
-    // MARK: - 6. Developer
-
-    private var developerSection: some View {
-        Section {
-            DisclosureGroup("Developer", isExpanded: $showDeveloper) {
+    var body: some View {
+        List {
+            Section("Live") {
                 Text(floorStatusText)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                DeveloperPlayingTelemetryView(hud: engine.hud, quietFilter: engine.quietFilter,
+                                              soundStyle: engine.soundStyle)
+                SliceNumbers(slices: engine.hud.slices)
+            }
 
-                DeveloperPlayingTelemetryView(
-                    hud: engine.hud,
-                    quietFilter: engine.quietFilter,
-                    soundStyle: engine.soundStyle
-                )
-
+            Section("AI") {
+                Toggle("Fast AI updates", isOn: $engine.aiFastMode)
                 if !engine.verifierSummary.isEmpty {
-                    Text(engine.verifierSummary)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    Text(engine.verifierSummary).font(.footnote).foregroundStyle(.secondary)
                 }
-
                 developerAIInfo
-
                 if !engine.lastDescriptionMeta.isEmpty {
-                    Text("Last description: \(engine.lastDescriptionMeta)")
+                    LabeledContent("Last answer", value: engine.lastDescriptionMeta)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
+            }
 
-                Toggle("Widen L/R stereo", isOn: $engine.wideDirectionality)
+            Section("Audio") {
+                Toggle("Widen left/right stereo", isOn: $engine.wideDirectionality)
                     .disabled(engine.headTracking)
-                if engine.headTracking {
-                    Text("Off while head tracking is on")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-
                 if engine.headTracking {
                     Toggle("Flip head tracking direction", isOn: $engine.flipHeadYaw)
                 }
+            }
 
-                Toggle("Fast AI updates", isOn: $engine.aiFastMode)
-
+            Section("Preview callouts") {
                 ForEach(CalloutKind.allCases) { kind in
                     Button {
                         engine.previewCallout(kind)
                     } label: {
                         HStack {
-                            Text("Preview: \(kind.displayText(language: engine.calloutLanguage))")
+                            Text(kind.displayText(language: engine.calloutLanguage))
                             Spacer()
-                            Image(systemName: "speaker.wave.2")
+                            Image(systemName: "play.circle.fill")
                                 .foregroundStyle(.secondary)
                                 .accessibilityHidden(true)
                         }
@@ -310,6 +339,9 @@ struct ContentView: View {
                 }
             }
         }
+        .listStyle(.insetGrouped)
+        .navigationTitle("Developer")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     @ViewBuilder
@@ -320,13 +352,12 @@ struct ContentView: View {
                     Text(engine.contextScene)
                         .font(.subheadline.weight(.semibold))
                     if let mode = engine.contextMode {
-                        Text(mode.rawValue.uppercased())
+                        Text(mode.rawValue.capitalized)
                             .font(.caption2.weight(.semibold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(modeColor(mode).opacity(0.18))
+                            .background(modeColor(mode).opacity(0.18), in: Capsule())
                             .foregroundStyle(modeColor(mode))
-                            .clipShape(Capsule())
                     }
                 }
                 if !engine.contextSummary.isEmpty {
@@ -348,8 +379,6 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Helpers
-
     private var floorStatusText: String {
         if engine.floorFromPlane {
             return "Floor: ARKit plane · fall detection active"
@@ -362,34 +391,18 @@ struct ContentView: View {
 
     private func modeColor(_ mode: ContextMode) -> Color {
         switch mode {
-        case .quiet: return .blue
-        case .normal: return .green
-        case .alert: return .orange
+        case .quiet: return CompassStyle.wall
+        case .normal: return CompassStyle.accent
+        case .alert: return CompassStyle.object
         }
     }
 
     private func actionColor(_ action: CueAction) -> Color {
         switch action {
-        case .boost, .blindspot: return .orange
+        case .boost, .blindspot: return CompassStyle.object
         case .suppress: return .secondary
         case .normal: return .primary
         }
-    }
-}
-
-/// Top-down radar alternative to the live camera view. Observes only CompassLiveHUD so
-/// 15 Hz depth updates never invalidate ContentView's Form.
-private struct RadarPanelView: View {
-    @ObservedObject var hud: CompassLiveHUD
-
-    var body: some View {
-        VStack(spacing: 8) {
-            SliceRadar(slices: hud.slices, playing: hud.playing)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            SliceNumbers(slices: hud.slices)
-        }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 6)
     }
 }
 
@@ -485,7 +498,7 @@ struct SliceRadar: View {
             for metres in 1...Int(maxDistance) {
                 let r = CGFloat(metres) * scale
                 let ring = Path(ellipseIn: CGRect(x: origin.x - r, y: origin.y - r, width: 2 * r, height: 2 * r))
-                context.stroke(ring, with: .color(.secondary.opacity(0.3)), lineWidth: 1)
+                context.stroke(ring, with: .color(.white.opacity(0.12)), lineWidth: 1)
             }
             if slices.count > 1 {
                 let halfWidth = (slices[1].centerAngle - slices[0].centerAngle) / 2
@@ -504,14 +517,14 @@ struct SliceRadar: View {
                         wedge.addLine(to: point(slice.centerAngle - halfWidth, min(dropD, maxDistance)))
                         wedge.addLine(to: point(slice.centerAngle + halfWidth, min(dropD, maxDistance)))
                         wedge.closeSubpath()
-                        context.fill(wedge, with: .color(Color.red.opacity(0.65)))
+                        context.fill(wedge, with: .color(CompassStyle.drop.opacity(0.7)))
                     } else if let upD = slice.stepUpDistance {
                         var wedge = Path()
                         wedge.move(to: origin)
                         wedge.addLine(to: point(slice.centerAngle - halfWidth, min(upD, maxDistance)))
                         wedge.addLine(to: point(slice.centerAngle + halfWidth, min(upD, maxDistance)))
                         wedge.closeSubpath()
-                        context.fill(wedge, with: .color(Color.yellow.opacity(0.65)))
+                        context.fill(wedge, with: .color(CompassStyle.stepUp.opacity(0.7)))
                     }
                 }
             }
@@ -528,7 +541,7 @@ struct SliceRadar: View {
                 }
             }
             let you = Path(ellipseIn: CGRect(x: origin.x - 4, y: origin.y - 4, width: 8, height: 8))
-            context.fill(you, with: .color(.blue))
+            context.fill(you, with: .color(CompassStyle.accent))
         }
         .clipped()
         .accessibilityElement()
@@ -543,8 +556,8 @@ struct SliceRadar: View {
     }
 
     private func color(for distance: Float) -> Color {
-        if distance < 1 { return .red }
-        if distance < 2 { return .orange }
-        return .green
+        if distance < 1 { return CompassStyle.object }
+        if distance < 2 { return .white.opacity(0.55) }
+        return .white.opacity(0.28)
     }
 }

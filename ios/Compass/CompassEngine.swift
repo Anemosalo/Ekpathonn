@@ -277,9 +277,15 @@ final class CompassEngine: ObservableObject {
     private var usingCustomVideoFormat = false
     private var trackingLimitedSince: TimeInterval? = nil
 
+    /// The running engine, so Siri and Back Tap (AskCompassIntent) can start a question.
+    static weak var current: CompassEngine?
+    /// Set when Siri or Back Tap asked before the app had started: listen as soon as it's ready.
+    static var pendingAsk = false
+
     func start() {
         guard !started else { return }
         started = true
+        CompassEngine.current = self
         if head.isAvailable != headphonesMotionAvailable {
             headphonesMotionAvailable = head.isAvailable
         }
@@ -431,6 +437,24 @@ final class CompassEngine: ObservableObject {
                 let fallback = self.offlineLidarDescription(hazards: hazardsSnapshot, language: lang)
                 self.presentDescription(fallback, meta: "Offline fallback (\(error.localizedDescription))")
             }
+        }
+    }
+
+    /// Opening the app is all a blind user should need: switch to Live guidance, then say so and vibrate,
+    /// so they know it's working without looking at the screen.
+    func startGuidanceAndAnnounce() {
+        if mode != .live { mode = .live }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+            guard let self = self, self.mode == .live, !self.isListening, !self.isDescribing else { return }
+            if CompassEngine.pendingAsk {
+                CompassEngine.pendingAsk = false
+                self.toggleTalk()
+                return
+            }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            self.calloutPlayer.speakDescription(self.calloutLanguage == .greek
+                ? "Το Compass είναι έτοιμο."
+                : "Compass is ready.", language: self.calloutLanguage)
         }
     }
 
