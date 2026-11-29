@@ -44,6 +44,10 @@ export const PARTS = [
     items: [['cam', [1.3, 2.7, 2.6], [0.3, 0.4, 0]]],
     desc: 'One small camera beside the sensors. It is used only when you ask the AI «τι είναι αυτό;». The depth sensors don’t film.',
     params: [['Used for', 'AI description, in Greek'], ['When', 'Only on request'], ['Needs', 'A connection (the rest works offline)']] },
+  { key: 'mic', n: 'Microphone', tag: 'Sensing', spec: 'You talk to Compass', delay: 0.13, anchor: 0,
+    items: [['mic', [-2.2, 1.7, 2.6], [0.3, -0.4, 0]]],
+    desc: 'A tiny microphone on the bridge. You ask Compass «τι είναι αυτό;» out loud, and the AI answers in Greek.',
+    params: [['Used for', 'Questions to the AI'], ['Where', 'On the bridge, opposite the camera']] },
   { key: 'spk', n: 'Open-ear speakers', tag: 'Sound', spec: '3D sound, ears open', delay: 0.20, anchor: 1,
     items: [['spkL', [-1.3, -2.7, 0], [0, 0, 0.3]], ['spkR', [1.3, -2.7, 0], [0, 0, -0.3]]], effect: 'rings',
     desc: 'One speaker in each arm, near the ear. Each hazard plays from its own direction, and the ears stay open to traffic and voices.',
@@ -75,13 +79,13 @@ export const PARTS = [
   { key: 'frame', n: 'Front frame', tag: 'Frame', spec: 'About 50 g in total', delay: 0.0, anchor: 2,
     items: [['rimL', [0, 0, 0]], ['rimR', [0, 0, 0]], ['bridgeTop', [0, 0, 0]], ['bridgeLow', [0, 0, 0]],
             ['endL', [0, 0, 0]], ['endR', [0, 0, 0]], ['padL', [0, 0, 0]], ['padR', [0, 0, 0]]],
-    desc: 'The bridge carries both depth sensors and the camera. The whole pair is designed to weigh about 50 g and look like ordinary glasses.',
-    params: [['Target weight', 'About 50 g'], ['Bridge', '2 depth sensors + camera']] },
+    desc: 'The bridge carries both depth sensors, the camera and the microphone. The whole pair is designed to weigh about 50 g and look like ordinary glasses.',
+    params: [['Target weight', 'About 50 g'], ['Bridge', '2 depth sensors + camera + mic']] },
 ];
-export const ORDER = ['fwd', 'down', 'cam', 'spk', 'board', 'imu', 'bat', 'arms', 'hinges', 'lenses', 'frame'];
+export const ORDER = ['fwd', 'down', 'cam', 'mic', 'spk', 'board', 'imu', 'bat', 'arms', 'hinges', 'lenses', 'frame'];
 export const DEVICE = [
   ['Status', 'Concept design, not built yet'], ['Target weight', 'About 50 g'], ['Depth', '2 small ToF sensors'],
-  ['Camera', '1, only when you ask'], ['Sound', 'Open-ear, both arms'], ['Processing', 'Compass app on the iPhone'],
+  ['Camera', '1, only when you ask'], ['Microphone', '1, to talk to Compass'], ['Sound', 'Open-ear, both arms'], ['Processing', 'Compass app on the iPhone'],
   ['Works with', 'The white cane'], ['Today', 'Compass Lite on iPhone LiDAR'],
 ];
 const byKey = Object.fromEntries(PARTS.map(p => [p.key, p]));
@@ -218,7 +222,7 @@ function setGround(c, gy) { for (const m of [c.faceMat, c.edgeMat, c.sqMat]) m.u
 // ───────────────────────── camera ─────────────────────────
 export const OVERVIEW = { tg: V(0, -0.3, -5.0), dir: V(0.62, 0.36, 0.70).normalize(), dAssembled: 34, dExploded: 41 };
 export const VIEWS = {   // per part: view direction and distance, aimed at the part's exploded centre
-  fwd: [[0.62, 0.30, 0.72], 11], down: [[0.78, 0.34, 0.52], 15], cam: [[0.40, 0.22, 0.89], 6.5],
+  fwd: [[0.62, 0.30, 0.72], 11], down: [[0.78, 0.34, 0.52], 15], cam: [[0.40, 0.22, 0.89], 6.5], mic: [[-0.40, 0.22, 0.89], 5],
   spk: [[0.0, 0.66, -0.75], 21], board: [[-0.80, 0.42, 0.43], 8.5], imu: [[-0.78, 0.45, 0.43], 5],
   bat: [[0.35, 0.88, 0.32], 24], arms: [[0.55, 0.55, 0.63], 31], hinges: [[0.30, 0.35, 0.89], 23],
   lenses: [[0.45, 0.25, 0.86], 19], frame: [[0.35, 0.20, 0.92], 21],

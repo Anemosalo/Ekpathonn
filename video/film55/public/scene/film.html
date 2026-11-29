@@ -42,7 +42,7 @@
     // Camera targets the film blends between (plain numbers, read once by the film).
     const arr = v => [v.x, v.y, v.z];
     const views = { overview: { tg: arr(E.OVERVIEW.tg), dir: arr(E.OVERVIEW.dir), dAssembled: E.OVERVIEW.dAssembled, dExploded: E.OVERVIEW.dExploded } };
-    for (const k of ['fwd', 'down', 'cam', 'spk', 'bat']) { const v = E.viewFor(k); views[k] = { tg: arr(v.tg), dir: arr(v.dir), d: v.d }; }
+    for (const k of ['fwd', 'down', 'cam', 'mic', 'spk', 'bat']) { const v = E.viewFor(k); views[k] = { tg: arr(v.tg), dir: arr(v.dir), d: v.d }; }
     window.sceneViews = views;
 
     // ---------- the backdrop: a deep blue pool of light behind the glasses ----------

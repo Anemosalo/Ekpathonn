@@ -273,6 +273,16 @@ cam.position.set(0.83, 1.42, 0.43);
   lens.rotation.x = Math.PI / 2; lens.position.z = 0.06; cam.add(lens);
   shadowed(cam);
 }
+// Microphone: a tiny MEMS module on the bridge, opposite the camera (left of the forward
+// sensor), for talking to Compass. Like a real MEMS mic: a metal lid with one pinhole port.
+const mic = part('mic', 10.05, V(-5.5, 2.5, 6.5), [0.3, -0.8, 0]); // lands with the camera
+mic.position.set(-0.86, 1.42, 0.43);
+{
+  mic.add(new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.2, 0.18, 4, 0.05), moduleMat));
+  const lid = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.14, 0.02, 3, 0.008), bezelMat); lid.position.z = 0.09; mic.add(lid);
+  const port = new THREE.Mesh(new THREE.CircleGeometry(0.016, 40), glassBlack); port.position.z = 0.1011; mic.add(port);
+  shadowed(mic);
+}
 // Open-ear speakers: inner face of each arm, near the ear. The grille sits just proud of the arm's inner surface.
 const speakers = [];
 for (const sx of [1, -1]) {

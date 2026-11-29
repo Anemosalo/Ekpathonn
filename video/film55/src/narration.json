@@ -1,9 +1,10 @@
 [
   { "id": "intro", "at": 0.35, "until": 2.7, "take": [0.05, 1.33], "text": "Τα γυαλιά Compass." },
-  { "id": "fwd", "at": 2.75, "until": 6.15, "take": [1.62, 5.31], "text": "Ένας αισθητήρας μπροστά, που βλέπει το κεφάλι και το στήθος." },
-  { "id": "down", "at": 6.2, "until": 8.15, "take": [5.68, 7.8], "text": "Ένας κάτω, που βλέπει το έδαφος." },
-  { "id": "cam", "at": 8.2, "until": 9.35, "take": [8.1, 9.14], "text": "Μία κάμερα," },
-  { "id": "spk", "at": 9.4, "until": 11.72, "take": [9.21, 11.72], "text": "ενσωματωμένο ακουστικό ανοιχτού τύπου" },
-  { "id": "elec", "at": 11.77, "until": 13.25, "take": [11.82, 13.4], "text": "και μπαταρίες στους βραχίονες," },
-  { "id": "weight", "at": 13.3, "until": 15.3, "take": [13.8, 15.97], "text": "περίπου πενήντα γραμμάρια βάρος." }
+  { "id": "fwd", "at": 2.75, "until": 6.45, "file": "act2_greek_voice_with_microphone.mp3", "take": [0.03, 4.06], "text": "Ένας αισθητήρας μπροστά, που βλέπει το κεφάλι και το στήθος," },
+  { "id": "down", "at": 6.5, "until": 8.55, "file": "act2_greek_voice_with_microphone.mp3", "take": [4.07, 6.27], "text": "ένας κάτω, που βλέπει το έδαφος." },
+  { "id": "cam", "at": 8.6, "until": 9.75, "file": "act2_greek_voice_with_microphone.mp3", "take": [6.55, 7.5], "text": "Μία κάμερα," },
+  { "id": "mic", "at": 9.8, "until": 10.95, "file": "act2_greek_voice_with_microphone.mp3", "take": [7.6, 8.645], "text": "ένα μικρόφωνο," },
+  { "id": "spk", "at": 11.0, "until": 13.47, "file": "act2_greek_voice_with_microphone.mp3", "take": [8.645, 11.31], "text": "ενσωματωμένα ακουστικά ανοιχτού τύπου" },
+  { "id": "elec", "at": 13.52, "until": 15.25, "file": "act2_greek_voice_with_microphone.mp3", "take": [11.33, 13.165], "text": "και μπαταρία στους βραχίονες." },
+  { "id": "weight", "at": 15.3, "until": 17.3, "take": [13.8, 15.97], "text": "περίπου πενήντα γραμμάρια βάρος." }
 ]

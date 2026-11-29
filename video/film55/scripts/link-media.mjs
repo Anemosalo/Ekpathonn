@@ -8,8 +8,9 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const video = path.dirname(root);
 const media = {
   "compass_film.mp4": "compass_film.mp4", // the approved 1:29.7 cut: Act 3 footage, voice and sounds
-  "hall.mp4": "hall/compass_hall_short.mp4", // Act 1's sound (its picture is no longer used)
+  "hall.mp4": "hall/compass_hall_short.mp4", // not in the film now: kept to check public/sfx/hall_beeps.wav against
   "hall_end.mp4": "hall/compass_hall_end_real.mp4", // Act 1's left view, on its own
+  "act3.mp4": "compass-tryout-wide.mp4", // Act 3: the team's wide try-out film
   // the 3D scenes, rendered live by public/scene/film.html
   "scene/glasses.js": "glasses/scene/glasses.js",
   "scene/explode.js": "glasses/scene/explode.js",

@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Easing, Freeze, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { EchoScene } from "../components/EchoScene";
+import { Subtitles } from "../components/Subtitles";
 import NARRATION from "../narration-act1.json";
 import DURATIONS from "../../public/vo/durations.json";
 import { C } from "../theme";
@@ -111,9 +112,9 @@ const Labels: React.FC<{ p: number; slide: number }> = ({ p, slide }) => {
   const legend = (220 / 255) * ease((p - 60) / 20) * (1 - ease(slide / 0.6));
   return (
     <>
-      <Title text="WHAT YOU SEE" cx={HALF_W / 2} opacity={title * (1 - ease(slide / 0.25))} />
+      <Title text="Τι βλέπετε εσείς" cx={HALF_W / 2} opacity={title * (1 - ease(slide / 0.25))} />
       {/* it rides to the centre with the pane, and is gone before the pane gathers */}
-      <Title text="WHAT THEY HEAR" cx={HALF_W * (1.5 - 0.5 * slide)} opacity={title * (1 - ease((slide - 0.75) / 0.25))} />
+      <Title text="Τι ακούνε αυτοί" cx={HALF_W * (1.5 - 0.5 * slide)} opacity={title * (1 - ease((slide - 0.75) / 0.25))} />
       {legend > 0 ? (
         <div
           style={{
@@ -152,7 +153,7 @@ const Labels: React.FC<{ p: number; slide: number }> = ({ p, slide }) => {
 // hazard, said where the beeps leave room. Where a line has to sit on the beeps, they dip
 // while it plays (60 ms in, 200 ms back) by its `duck` (dB): measured so the beeps sit about
 // 3 dB under the voice, never more than 12 dB down, so both are heard.
-const VOICE = 1.3; // +2.3 dB: the lines peak at -3 dBFS before this
+const VOICE = 1.0; // the lines are already at Act 3's narration level (cut-voice.mjs `boost`)
 const VOICED = NARRATION.map((l) => ({ a: l.at, b: l.at + (DURATIONS as Record<string, number>)[l.id], g: Math.pow(10, l.duck / 20) }));
 const duckAt = (t: number) => {
   let gain = 1;
@@ -162,6 +163,14 @@ const duckAt = (t: number) => {
   }
   return gain;
 };
+
+// Subtitles for the narration: each line shows while it's spoken and a beat after, until the
+// next line starts.
+const SUBTITLES = VOICED.map((v, i) => ({
+  at: v.a,
+  until: Math.min(v.b + 0.3, VOICED[i + 1]?.a ?? Infinity),
+  text: NARRATION[i].text,
+}));
 
 export const Act1: React.FC<{ dur: number }> = ({ dur }) => {
   const frame = useCurrentFrame();
@@ -235,6 +244,7 @@ export const Act1: React.FC<{ dur: number }> = ({ dur }) => {
         trimBefore={Math.round(HALL.srcIn * fps)}
         volume={(f) => interpolate(f, [0, 0.2 * fps, fadeFrom, fadeTo], [0, 1, 1, 0], clamp) * duckAt(f / fps)}
       />
+      <Subtitles lines={SUBTITLES} />
       {NARRATION.map((line) => (
         <Sequence key={line.id} name={`Voice · ${line.id}`} from={Math.round(line.at * fps)}>
           <Audio src={staticFile(`vo/${line.id}.wav`)} volume={VOICE} />

@@ -11,6 +11,7 @@ export type Views = {
   fwd: Cam;
   down: Cam;
   cam: Cam;
+  mic: Cam;
   spk: Cam;
   bat: Cam;
 };

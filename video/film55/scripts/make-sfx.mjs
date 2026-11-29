@@ -1,9 +1,9 @@
 // Makes Act 2's sound bed and cues, as WAV files in public/sfx/. Run: npm run sound
 // Everything is synthesized here (no samples, nothing to download or license), and the
 // same every run.
-//   pad.wav            a soft, warm, airy chord under the whole act (15.6 s)
-//   cue1..5.wav        one soft bell per part, a step up the scale each time
-//   tick1..5.wav       a tiny blip as each numbered marker lands, same notes
+//   pad.wav            a soft, warm, airy chord under the whole act (17.6 s: ACT2_DUR)
+//   cue1..6.wav        one soft bell per part, a step up the scale each time
+//   tick1..6.wav       a tiny blip as each numbered marker lands, same notes
 //   whoosh_out/in.wav  air, rising as the glasses come apart, falling as they close
 //   click.wav          the parts seating
 import fs from "node:fs";
@@ -78,7 +78,7 @@ const bandpass = () => {
 fs.mkdirSync(out, { recursive: true });
 
 // ---------- the pad: D major with an added ninth, each note breathing at its own pace ----------
-const ACT2 = 15.6;
+const ACT2 = 17.6; // keep equal to ACT2_DUR in src/timeline.ts
 const NOTES = [
   // [Hz, level, breath rate (Hz), breath phase]
   [146.83, 1.0, 0.07, 0.0], // D3
@@ -116,7 +116,7 @@ write("pad.wav", make(ACT2, -14, (t) => {
 );
 
 // ---------- one bell per part, and a tick for its marker ----------
-const SCALE = [440.0, 493.88, 587.33, 659.26, 739.99]; // A4 B4 D5 E5 F#5: all in the pad's chord
+const SCALE = [440.0, 493.88, 587.33, 659.26, 739.99, 880.0]; // A4 B4 D5 E5 F#5 A5: all in the pad's chord
 SCALE.forEach((hz, i) => {
   const bell = (t) => {
     const attack = smooth(t / 0.006);

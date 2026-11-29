@@ -10,7 +10,7 @@ export const sec = (s: number) => Math.round(s * FPS);
 export const HALL = { srcIn: 6.6, dur: 7.73, xfadeOut: 0.33, fps: 30, frames: 430 };
 
 // Act 2 (the exploded glasses) is rendered live from the 3D scene: see scenes/Act2.tsx.
-export const ACT2_DUR = 15.6;
+export const ACT2_DUR = 17.6;
 
 // audioIn: the old end card's pulse peaks at 85.45, i.e. 0.45 s into this card.
 export const END = { dur: 3.6, audioIn: 85.0, pulseAt: 0.45 };
@@ -27,3 +27,8 @@ export const LAYOUT = {
 
 // Acts 1 + 2 on their own: the clip that gets merged with the team's new Act 3.
 export const ACTS12_DUR = act2From + act2Dur;
+
+// Act 3: the team's wide try-out film (../compass-tryout-wide.mp4, linked into public/ as act3.mp4 by
+// `npm run media`). When the final Act 3 replaces that file, set its length here and render Full.
+export const ACT3 = { src: "act3.mp4", dur: 42.2667 } as const;
+export const FULL_DUR = ACTS12_DUR + sec(ACT3.dur);

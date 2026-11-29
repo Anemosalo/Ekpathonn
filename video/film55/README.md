@@ -2,7 +2,8 @@
 
 This project builds two things:
 
-- **`../compass_acts12_23s.mp4`: Acts 1 and 2, exactly 23.0 s** (composition `Acts12`). This is the clip that gets merged with the team's new 37 s Act 3 for the 60 s film. Its last 0.3 s settles to the film's dark ground (`#050607`), so a cut or a short dissolve into Act 3 works.
+- **`../compass_film_full.mp4`: the whole film** (composition `Full`): Acts 1 + 2, then the team's wide try-out film as Act 3 (`../compass-tryout-wide.mp4`, 1920×1080, linked as `public/act3.mp4`), full frame. The hand-over is dark to dark: Act 2 settles to the ground, and Act 3 comes up in 0.35 s with a slight settle. **When the final Act 3 is ready:** replace `../compass-tryout-wide.mp4` (or point `act3.mp4` at the new file in `scripts/link-media.mjs`), set `ACT3.dur` in `src/timeline.ts`, run `npm run media`, and render `Full`.
+- **`../compass_acts12_23s.mp4`: Acts 1 and 2, exactly 25.0 s** (the name dates from the 23 s cut) (composition `Acts12`). This is the clip that gets merged with the team's new 37 s Act 3 for the 60 s film. Its last 0.3 s settles to the film's dark ground (`#050607`), so a cut or a short dissolve into Act 3 works.
 - `../compass_film_55s.mp4`: the earlier 55.6 s cut (composition `Compass55`). The composition still renders, with the new Acts 1 and 2 followed by the old Act 3 and end card (54.4 s), as a stand-in until the new Act 3 arrives.
 
 | Time | What |
@@ -58,9 +59,9 @@ Rendering needs the internet once per render (the scene loads three.js 0.160 fro
 Every sound is placed from the same times as the picture, in `Act2.tsx`.
 
 - **Bed and cues:** `npm run sound` (`scripts/make-sfx.mjs`) synthesizes them into `public/sfx/`: a soft pad (D major with an added ninth), one bell per part a step up the scale each time, a tick as each marker lands, air on the explode and on the way back, and a click as the parts seat. No samples, nothing to license.
-- **Act 1 narration** (Greek, the same voice): one take, `act1_greek_voice.mp3`, cut by `npm run voice:take` into five lines (`src/narration-act1.json`), at 1.3×, the team's Act 3 pace. Each line names a hazard where the beeps leave room. Where a line has to sit on the beeps, they dip by that line's `duck` (dB), measured so the beeps sit about 3 dB under the voice, never more than 12 dB down.
+- **Act 1 narration** (Greek, the same voice): one take, `act1_greek_voice.mp3`, cut by `npm run voice:take` into five lines (`src/narration-act1.json`), at 1.3×, the team's Act 3 pace. A line can set its own `rate`: the second «τοίχος αριστερά» runs at 1.45× to fit before the stairs line. Each line names a hazard where the beeps leave room. Where a line has to sit on the beeps, they dip by that line's `duck` (dB), measured so the beeps sit about 3 dB under the voice, never more than 12 dB down.
 - **Act 1 beeps** come from `public/sfx/hall_beeps.wav`: `hall.mp4`'s own beeps made again by `../hall/synth_beeps.py`, with the wall tone 1.6× louder (130 Hz is easy to lose on small speakers).
-- **Narration: the team's ElevenLabs voice.** It comes from one recorded take, `act2_greek_voice.mp3`, cut into seven lines by `npm run voice:take` (`scripts/cut-voice.mjs`), into `public/vo/`.
+- **Narration: the team's ElevenLabs voice.** It comes from two recorded takes: `act2_greek_voice_with_microphone.mp3` for the six part lines and `act2_greek_voice.mp3` for the opening and weight lines (a line names its recording in `file`). They are cut into eight lines by `npm run voice:take` (`scripts/cut-voice.mjs`), into `public/vo/`.
   - Each line in `src/narration.json` has `take`, its [from, to] in the mp3. The cuts are in the pauses, found from the take's loudness and checked against a Whisper transcript.
   - Each line also has `at`, its start in seconds from the start of Act 2, 0.05 s into its shot. The shots in `SHOTS` (`src/scenes/Act2.tsx`) follow the voice.
   - Every line is sped up 10% with its pitch kept (ffmpeg `atempo`), so the 16 s take fits Act 2's 15.6 s. The script says if a line runs past its shot.
@@ -97,6 +98,7 @@ npm run media    # link the source clips into public/
 npm run sound    # only after changing scripts/make-sfx.mjs
 npm run voice:take   # after changing the take or its cut times (npm run voice: per-line ElevenLabs or macOS)
 npm run dev      # Remotion Studio preview
-npx remotion render Acts12 ../compass_acts12_23s.mp4 --crf=19     # Acts 1 + 2, 23.0 s
+npx remotion render Acts12 ../compass_acts12_23s.mp4 --crf=19     # Acts 1 + 2, 25.0 s
+npx remotion render Full ../compass_film_full.mp4 --crf=19        # the whole film, with Act 3
 npx remotion render Compass55 ../compass_film_55s.mp4 --crf=19    # with the old Act 3
 ```

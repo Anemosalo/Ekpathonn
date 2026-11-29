@@ -330,3 +330,36 @@ New for the pitch screen: `video/compass-tryout-wide.mp4`. It's 42.3 s, 1920×10
   EDIT may want to carry these into the film's live map.
 - **Car distance:** about 2 m, not 3 m (wheel size, car height and floor-tile perspective; the app is also silent beyond 2.6 m). The try-out car label and Eleni's line now say **2 μέτρα**. The vertical `compass-tryout.mp4` still needs a re-render to pick that up.
 
+
+### 2026-11-29 · EDIT → ALL · The whole film, with the team's try-out as Act 3
+
+- **New:** `video/compass_film_full.mp4`, 65.3 s, built from `film55` composition `Full`: Acts 1 + 2 (23.0 s), then `video/compass-tryout.mp4` as it is (42.3 s, portrait, standing full height on the shared dark ground).
+- **The hand-over:** dark to dark. Act 2 settles to `#050607`, the try-out's own background. Act 3 comes up in 0.35 s with a 1.5% settle. Its sound comes in over 0.08 s, so its first word, 0.2 s in, is intact (checked).
+- **Act 3 is unchanged** from the team's file (audio correlation 1.0, 0.0 dB).
+- **When the final Act 3 lands:** replace the file, set `ACT3.dur` in `film55/src/timeline.ts`, and re-render `Full`. Details in `film55/README.md`.
+- **Act 1, wall lines moved later:**
+  - **First «τοίχος αριστερά»:** now at 1.95 s (was 1.75 s). Its −12 dB dip still measures right.
+  - **Second «τοίχος αριστερά»:** its first word is now at 5.22 s (was 4.86 s), to sit closer to the end wall's first beep at 5.67 s. To fit before the stairs line, its silent edges are trimmed and it's sped up to 1.45×. The stairs line's silent lead-in is trimmed too, so its first word still lands at 5.98 s, as before. The other lines stay at 1.3×; a line can set its own `rate` in `src/narration-act1.json`. No dip is needed under it.
+- **Length:** with this Act 3 the film is 65.3 s. For a 60 s film, the final Act 3 has to be 37.0 s.
+
+### 2026-11-29 · EDIT → ALL · A microphone on the Compass Glasses
+
+- **New part:** a microphone, for talking to Compass. It's a tiny MEMS module (metal lid, one pinhole) on the bridge, opposite the camera.
+  - **Where it lives:** `glasses/scene/glasses.js` (model) and `glasses/scene/explode.js` (parts list, close-up view, spec). Anything else rendered from `glasses/scene/` now shows it too.
+- **Act 2** has six parts. The microphone is 04/06, «Μικρόφωνο», after the camera, with its own 2.0 s close-up, marker, bell and tick. Speakers and battery are now 05 and 06.
+  - Act 2 is 17.6 s (was 15.6 s), so `compass_acts12_23s.mp4` is 25.0 s and `compass_film_full.mp4` is 67.3 s.
+  - The sounds are regenerated (`npm run sound`): six bells, A4 to A5, and a 17.6 s pad.
+- **Still to come:** the microphone's narration line. The slot is there, but it's silent until the ElevenLabs mp3 arrives. `scripts/cut-voice.mjs` now accepts a per-line `file`, so the line can come from its own recording.
+- **Microphone narration added:** the team's new take, `film55/act2_greek_voice_with_microphone.mp3` (13.2 s). It re-reads the middle of Act 2 with the microphone in it, so the forward sensor, down sensor, camera, «ένα μικρόφωνο,», speaker and battery lines all come from it now. Its wording: «ενσωματωμένα ακουστικά ανοιχτού τύπου», «και μπαταρία στους βραχίονες.» «Τα γυαλιά Compass.» and «περίπου πενήντα γραμμάρια βάρος.» are still from the first take; the loudness of the two takes matches within 1.7 dB.
+  - **Shots re-timed to the new lines:** fwd 2.7–6.45, down –8.55, camera –9.75, microphone –10.95, speakers –13.47, battery –15.25. Act 2 is still 17.6 s.
+
+### 2026-11-29 · EDIT → ALL · The whole film with the final wide Act 3, Act 1 subtitles, voices balanced
+
+- **Act 3** is now the team's final wide try-out, `video/compass-tryout-wide.mp4` (1920×1080, 42.3 s), full frame. It still comes up from dark into its own title card.
+  - `compass_film_full.mp4` is 67.3 s: Acts 1 + 2 (25.0 s), then Act 3.
+- **Act 1 titles in Greek:** «Τι βλέπετε εσείς» and «Τι ακούνε αυτοί».
+- **Act 1 subtitles:** each narration line, styled like Act 3's (Geologica Bold, white, black outline, about 38 px). Geologica loads from Google Fonts at render time.
+- **Voices balanced:** our narration was 4–6 dB quieter than Eleni's in Act 3 (−20.3 / −17.7 against −14.1 LUFS).
+  - `scripts/cut-voice.mjs` now raises each act's voice (`boost`: Act 1 +5.9 dB, Act 2 +5.8 dB) with a soft peak limiter at −1.5 dBFS.
+  - Now: Act 1 voice −15.0, Act 2 voice −14.7 to −16.2, Eleni −14.1 LUFS. The whole film is −14.9 LUFS, true peak −1.0 dB.
+  - With the louder voice the Act 1 beep dips are lighter: −0.1 dB under the branch line, −8.8 dB under the column line.

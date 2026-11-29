@@ -10,14 +10,15 @@ import {
 import { FIELD_DUR } from "./field";
 import { Act1 } from "./scenes/Act1";
 import { Act2 } from "./scenes/Act2";
+import { Act3 } from "./scenes/Act3";
 import { EndCard } from "./scenes/EndCard";
 import { FieldTest } from "./scenes/FieldTest";
 import { C } from "./theme";
-import { ACTS12_DUR, END, LAYOUT } from "./timeline";
+import { ACTS12_DUR, END, LAYOUT, FULL_DUR } from "./timeline";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-// Acts 1 and 2 on their own: the 23.0 s clip that gets merged with the team's new Act 3.
+// Acts 1 and 2 on their own (25.0 s): the clip that goes before the team's Act 3.
 export const ACTS12_DURATION = ACTS12_DUR;
 export const Acts12: React.FC = () => {
   const L = LAYOUT;
@@ -33,6 +34,19 @@ export const Acts12: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+// The whole film: Acts 1 + 2, then the team's Act 3.
+export const FULL_DURATION = FULL_DUR;
+export const Full: React.FC = () => (
+  <AbsoluteFill style={{ backgroundColor: C.bg }}>
+    <Sequence name="Acts 1 + 2" durationInFrames={ACTS12_DUR}>
+      <Acts12 />
+    </Sequence>
+    <Sequence name="Act 3 · try-out" from={ACTS12_DUR} durationInFrames={FULL_DUR - ACTS12_DUR}>
+      <Act3 />
+    </Sequence>
+  </AbsoluteFill>
+);
 
 export const FILM_DURATION = LAYOUT.fieldFrom + FIELD_DUR + Math.round(END.dur * 60);
 

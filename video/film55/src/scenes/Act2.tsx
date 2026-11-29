@@ -26,37 +26,39 @@ import { ACT2_DUR } from "../timeline";
 // Shot boundaries, in seconds from the start of Act 2. Each close-up lasts as long as its
 // narration line (src/narration.json: `at` is a breath after the shot starts, `until` is
 // where the shot ends; `npm run voice:take` says when a line runs past it).
-// The close-ups follow the recorded voice (act2_greek_voice.mp3, cut by `npm run voice:take`):
+// The close-ups follow the recorded voice (act2_greek_voice*.mp3, cut by `npm run voice:take`):
 // each line starts 0.05 s into its shot.
 export const SHOTS = {
   hero: [0, 1.0],
   explode: [1.0, 2.3],
   hold: [2.3, 2.7],
-  fwd: [2.7, 6.15],
-  down: [6.15, 8.15],
-  cam: [8.15, 9.35],
-  arm: [9.35, 13.25], // speakers, then battery and electronics, in one held view
-  armSwitch: 11.72, // inside the arm shot: focus moves from the speakers to the electronics
-  together: [13.25, 14.3],
-  end: [14.3, ACT2_DUR],
+  fwd: [2.7, 6.45],
+  down: [6.45, 8.55],
+  cam: [8.55, 9.75],
+  mic: [9.75, 10.95],
+  arm: [10.95, 15.25], // speakers, then battery and electronics, in one held view
+  armSwitch: 13.47, // inside the arm shot: focus moves from the speakers to the electronics
+  together: [15.25, 16.3],
+  end: [16.3, ACT2_DUR],
 } as const;
 const SETTLE = 0.3; // the last moment: everything settles to the dark ground
 
-// The five parts: when each one's close-up starts and ends. Its cue sounds at `from`;
+// The six parts: when each one's close-up starts and ends. Its cue sounds at `from`;
 // its callout, leader line and narration follow a breath later.
 type Part = { n: number; key: string; from: number; to: number; name: string; color: string; side?: "right" };
 export const PARTS: Part[] = [
   { n: 1, key: "fwd", from: SHOTS.fwd[0], to: SHOTS.fwd[1], name: "Εμπρόσθιος αισθητήρας βάθους", color: C.wall },
   { n: 2, key: "down", from: SHOTS.down[0], to: SHOTS.down[1], name: "Αισθητήρας βάθους εδάφους", color: C.drop, side: "right" },
   { n: 3, key: "cam", from: SHOTS.cam[0], to: SHOTS.cam[1], name: "Κάμερα", color: C.ink },
-  { n: 4, key: "spk", from: SHOTS.arm[0], to: SHOTS.armSwitch, name: "Ανοιχτού τύπου ακουστικό", color: C.wall },
-  { n: 5, key: "bat", from: SHOTS.armSwitch, to: SHOTS.arm[1], name: "Μπαταρία και ηλεκτρονικά εξαρτήματα", color: C.ink },
+  { n: 4, key: "mic", from: SHOTS.mic[0], to: SHOTS.mic[1], name: "Μικρόφωνο", color: C.ink },
+  { n: 5, key: "spk", from: SHOTS.arm[0], to: SHOTS.armSwitch, name: "Ανοιχτού τύπου ακουστικό", color: C.wall },
+  { n: 6, key: "bat", from: SHOTS.armSwitch, to: SHOTS.arm[1], name: "Μπαταρία και ηλεκτρονικά εξαρτήματα", color: C.ink },
 ];
 const BREATH = 0.1; // the callout comes in this long after the part's cue
 const calloutOf = (p: Part) => [p.from + BREATH, p.to - 0.1] as const;
 
-// Exploded-hold markers: the same five parts, drawn on one after another.
-const MARK_NAMES = ["Εμπρόσθιος αισθητήρας", "Αισθητήρας ανίχνευσης εδάφους", "Κάμερα", "Ακουστικό", "Μπαταρία"];
+// Exploded-hold markers: the same six parts, drawn on one after another.
+const MARK_NAMES = ["Εμπρόσθιος αισθητήρας", "Αισθητήρας ανίχνευσης εδάφους", "Κάμερα", "Μικρόφωνο", "Ακουστικό", "Μπαταρία"];
 export const MARKS_AT = { first: 1.7, step: 0.1, draw: 0.5, out: [2.7, 2.95] } as const;
 // when each marker's numbered ring lands (its tick sounds here)
 const markLands = (i: number) => MARKS_AT.first + i * MARKS_AT.step + MARKS_AT.draw * 0.75;
@@ -119,23 +121,25 @@ const creep = (view: Cam, t: number, from: number, to: number): Cam => ({
   d: view.d * (1 - 0.05 * interpolate(t, [from - LEAD, to + MOVE], [0, 1], clamp)),
 });
 const cameraAt = (v: Views, t: number, lin: number): Cam => {
-  const [fwd, down, cam, arm] = [SHOTS.fwd, SHOTS.down, SHOTS.cam, SHOTS.arm];
+  const [fwd, down, cam, mic, arm] = [SHOTS.fwd, SHOTS.down, SHOTS.cam, SHOTS.mic, SHOTS.arm];
   const at = {
     fwd: creep(v.fwd, t, fwd[0], fwd[1]),
     down: creep(v.down, t, down[0], down[1]),
     cam: creep(v.cam, t, cam[0], cam[1]),
+    mic: creep(v.mic, t, mic[0], mic[1]),
     arm: creep(ARM, t, arm[0], arm[1]),
   };
   const move = (a: Cam, b: Cam, t0: number, len = MOVE) =>
     mixCam(a, b, interpolate(t, [t0 - LEAD, t0 - LEAD + len], [0, 1], { ...clamp, easing: glide }));
   if (t < down[0] - LEAD) return move(overview(v, t, lin), at.fwd, fwd[0]);
   if (t < cam[0] - LEAD) return move(at.fwd, at.down, down[0]);
-  if (t < arm[0] - LEAD) return move(at.down, at.cam, cam[0]);
-  if (t < SHOTS.together[0] - LEAD) return move(at.cam, at.arm, arm[0]);
+  if (t < mic[0] - LEAD) return move(at.down, at.cam, cam[0]);
+  if (t < arm[0] - LEAD) return move(at.cam, at.mic, mic[0]);
+  if (t < SHOTS.together[0] - LEAD) return move(at.mic, at.arm, arm[0]);
   return move(at.arm, overview(v, t, lin), SHOTS.together[0], 1.0);
 };
 
-const ALL = ["fwd", "down", "cam", "spk", "board", "imu", "bat", "arms", "hinges", "lenses", "frame"];
+const ALL = ["fwd", "down", "cam", "mic", "spk", "board", "imu", "bat", "arms", "hinges", "lenses", "frame"];
 const focusMap = (lit: string[], half: string[] = []) =>
   Object.fromEntries(ALL.map((k) => [k, lit.includes(k) ? 1 : half.includes(k) ? 0.4 : 0.14]));
 const NONE = Object.fromEntries(ALL.map((k) => [k, 1]));
@@ -146,6 +150,7 @@ const FOCUS: [number, Record<string, number>][] = [
   [SHOTS.fwd[0] - LEAD, focusMap(["fwd"])],
   [SHOTS.down[0] - LEAD, focusMap(["down"])],
   [SHOTS.cam[0] - LEAD, focusMap(["cam"])],
+  [SHOTS.mic[0] - LEAD, focusMap(["mic"])],
   [SHOTS.arm[0] - LEAD, focusMap(["spk"], ["bat", "board", "imu", "arms"])],
   [SHOTS.armSwitch - LEAD, focusMap(["bat", "board", "imu"], ["spk", "arms"])],
   [SHOTS.together[0] - LEAD, NONE],
