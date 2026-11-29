@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compass film: what they hear</title>
+<!-- Act 1's sound pane, drawn live inside the Remotion film (src/components/EchoScene.tsx).
+     The film sends the hazards once (window.initScene) and then the full state of every
+     frame (window.drawAt): camera, which hazards are playing and how bright, and the floor
+     rings. Nothing here keeps time of its own, so every frame is exact.
+     Coordinates are the Blender scene's: metres, +z up. -->
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script type="module">
+  const W = 1920, H = 1080, MAX_RINGS = 24;
+  const ctx = document.getElementById('out').getContext('2d');
+  try {
+    const THREE = await import('three');
+    const { EffectComposer } = await import('three/addons/postprocessing/EffectComposer.js');
+    const { RenderPass } = await import('three/addons/postprocessing/RenderPass.js');
+    const { UnrealBloomPass } = await import('three/addons/postprocessing/UnrealBloomPass.js');
+    const { OutputPass } = await import('three/addons/postprocessing/OutputPass.js');
+
+    const glCanvas = document.createElement('canvas');
+    glCanvas.width = W; glCanvas.height = H;
+    let lost = false;
+    glCanvas.addEventListener('webglcontextlost', () => { lost = true; window.sceneError = 'WebGL context lost'; });
+    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(1);
+    renderer.setSize(W, H, false);
+    renderer.setClearColor(0x000000, 1);
+
+    const scene = new THREE.Scene();
+    // Blender: 18 mm lens on a 36 mm sensor = 90 degrees across; three.js wants the vertical angle.
+    const camera = new THREE.PerspectiveCamera(2 * Math.atan(Math.tan(Math.PI / 4) * H / W) * 180 / Math.PI, W / H, 0.05, 80);
+    camera.rotation.order = 'ZYX'; // Blender's XYZ Euler
+
+    const target = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 8 });
+    const composer = new EffectComposer(renderer, target);
+    composer.setPixelRatio(1);
+    composer.setSize(W, H);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.55, 0.45, 0.35);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+
+    const RANGE = 5.0, HALF = 35 * Math.PI / 180;
+    const camU = { value: new THREE.Vector3() };
+
+    // ---------- the floor: black, with the sensor's field and the rings drawn on it ----------
+    const floorMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uCam: camU, uYaw: { value: 0 }, uCount: { value: 0 },
+        uRingC: { value: Array.from({ length: MAX_RINGS }, () => new THREE.Vector2()) },
+        uRingR: { value: new Float32Array(MAX_RINGS) },
+        uRingA: { value: new Float32Array(MAX_RINGS) },
+        uRingYaw: { value: new Float32Array(MAX_RINGS) },
+        uRingAz: { value: new Float32Array(MAX_RINGS) },
+        uRingFocus: { value: new Float32Array(MAX_RINGS) },
+        uRingCol: { value: Array.from({ length: MAX_RINGS }, () => new THREE.Color()) },
+      },
+      vertexShader: /* glsl */`
+        varying vec3 vW;
+        void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: /* glsl */`
+        #define MAX ${MAX_RINGS}
+        uniform vec3 uCam; uniform float uYaw; uniform int uCount;
+        uniform vec2 uRingC[MAX]; uniform float uRingR[MAX]; uniform float uRingA[MAX];
+        uniform float uRingYaw[MAX]; uniform float uRingAz[MAX]; uniform float uRingFocus[MAX]; uniform vec3 uRingCol[MAX];
+        varying vec3 vW;
+        const float RANGE = ${RANGE.toFixed(2)}; const float HALF = ${HALF.toFixed(5)};
+        float angIn(vec2 d, float yaw) {
+          vec2 f = vec2(-sin(yaw), cos(yaw)); vec2 r = vec2(cos(yaw), sin(yaw));
+          return atan(dot(d, r), dot(d, f));
+        }
+        void main() {
+          vec2 p = vW.xy; vec2 d = p - uCam.xy; float dist = length(d);
+          float a = angIn(d, uYaw);
+          float fo = dot(d, vec2(-sin(uYaw), cos(uYaw)));
+          float cone = smoothstep(HALF + 0.10, HALF - 0.06, abs(a)) * smoothstep(0.0, 0.4, fo);
+          float reach = smoothstep(RANGE + 0.1, RANGE - 1.8, dist);
+          // a fine grid inside the sensor's field only
+          vec2 gp = p / 0.5;
+          vec2 g = abs(fract(gp - 0.5) - 0.5) / max(fwidth(gp), vec2(1e-4));
+          float grid = 1.0 - min(min(g.x, g.y), 1.0);
+          float far = clamp(1.0 - length(fwidth(gp)) * 1.2, 0.0, 1.0); // fade the grid out before it aliases
+          float dw = max(fwidth(dist), 0.004);
+          float e = (dist - RANGE) / (dw * 1.2);
+          float edge = exp(-e * e);
+          vec3 col = vec3(0.50, 0.62, 0.80) * cone * (grid * far * reach * 0.045 + edge * 0.22);
+          // the rings: one per beep (or the idle pulse), spreading out from where he is
+          for (int i = 0; i < MAX; i++) {
+            if (i >= uCount) break;
+            vec2 rd = p - uRingC[i]; float rr = length(rd); float dr = rr - uRingR[i];
+            float w = max(0.016, fwidth(rr) * 0.9);
+            float core = exp(-dr * dr / (w * w));
+            float halo = exp(-dr * dr / 0.03) * 0.22;
+            float wake = dr < 0.0 ? exp(dr / 0.28) * 0.09 : 0.0;
+            float ra = angIn(rd, uRingYaw[i]);
+            float rcone = smoothstep(HALF + 0.12, HALF - 0.10, abs(ra));
+            float la = (ra - uRingAz[i]) / 0.30;
+            float lobe = mix(1.0, 0.22 + 0.78 * exp(-la * la), uRingFocus[i]);
+            col += uRingCol[i] * (core * 1.25 + halo + wake) * rcone * lobe * uRingA[i];
+          }
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    });
+    const floor = new THREE.Group();
+    // The floor at z = 0, with the stairwell cut out (x 1.4..4.2, y > 29.4), and the passage
+    // floor at the bottom of the stairs. Each piece hides what's behind it, like the real floor.
+    const slab = (x0, x1, y0, y1, z) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), floorMat);
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); floor.add(m);
+    };
+    slab(-40, 1.4, -10, 29.03, 0); slab(4.2, 40, -10, 29.03, 0); slab(1.4, 4.2, -10, 29.4, 0);
+    slab(1.4, 4.2, 31.8, 40, -1.36); // the passage floor's top, level with the last step
+    floor.renderOrder = 0;
+    scene.add(floor);
+    // The end building, black: it hides the floor and rings behind it, like the real wall.
+    // It starts just behind the wall's face (y = 29) so it never fights the wall hazard.
+    const blackMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const blk = (x0, x1, y0, y1, z0, z1) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), blackMat);
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); scene.add(m);
+    };
+    blk(-14, 1.43, 29.03, 40, -1.6, 11);  // left of the passage, its side wall the mural
+    blk(4.2, 24, 29.03, 40, -1.6, 11);    // right of the passage
+    blk(1.4, 4.2, 29.03, 40, 3.2, 11);     // over the passage
+
+    // ---------- hazards: soft fill with a bright rim, and crisp edges on the boxes ----------
+    // kind: 'edge' (the bars along a box's edges), 'flat' (a box's faces), 'round' (cylinders, spheres)
+    const holo = (kind) => new THREE.ShaderMaterial({
+      uniforms: { uCam: camU, uColor: { value: new THREE.Color() }, uLevel: { value: 0 }, uFlash: { value: 0 } },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */`
+        varying vec3 vW; varying vec3 vN; varying vec3 vV;
+        void main() {
+          vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+          vec4 mv = viewMatrix * w; vV = -mv.xyz; vN = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: /* glsl */`
+        uniform vec3 uCam; uniform vec3 uColor; uniform float uLevel; uniform float uFlash;
+        varying vec3 vW; varying vec3 vN; varying vec3 vV;
+        void main() {
+          float reach = smoothstep(${(RANGE + 1.0).toFixed(2)}, ${(RANGE - 1.2).toFixed(2)}, length(vW.xy - uCam.xy));
+          ${kind === 'edge' ? 'float i = 0.45 + 0.85 * uFlash;'
+            : kind === 'flat' ? 'float i = 0.010 + 0.035 * uFlash;'
+            : 'float facing = abs(dot(normalize(vN), normalize(vV)));' +
+              'float rim = smoothstep(0.62, 0.97, 1.0 - facing);' +
+              'float i = 0.008 + 0.03 * uFlash + rim * (0.30 + 0.75 * uFlash);'}
+          gl_FragColor = vec4(uColor * i * uLevel * reach, 1.0);
+        }`,
+    });
+    const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const EDGE = 0.0075; // edge half-width, metres
+    const up = new THREE.Vector3(0, 1, 0);
+    const hazards = [];
+
+    window.initScene = (list, colors) => {
+      for (const h of list) {
+        const group = new THREE.Group(); group.visible = false;
+        const flat = holo('flat'), round = holo('round'), edge = holo('edge');
+        for (const m of [flat, round, edge]) m.uniforms.uColor.value.set(colors[h.cat]);
+        const add = (geo, pos, quat, scale, fill = round) => {
+          for (const [mat, order] of [[depthOnly, 1], [fill, 2]]) {
+            const m = new THREE.Mesh(geo, mat); m.renderOrder = order;
+            m.position.copy(pos); if (quat) m.quaternion.copy(quat); if (scale) m.scale.copy(scale);
+            group.add(m);
+          }
+        };
+        const edges = [];
+        for (const p of h.prims) {
+          if (p.kind === 'box') {
+            const lo = new THREE.Vector3(...p.lo), hi = new THREE.Vector3(...p.hi);
+            const size = hi.clone().sub(lo), c = lo.clone().add(hi).multiplyScalar(0.5);
+            add(new THREE.BoxGeometry(size.x, size.y, size.z), c, null, null, flat);
+            // the 12 edges, as thin bars so they keep a real width on screen
+            for (let ax = 0; ax < 3; ax++) {
+              const o1 = (ax + 1) % 3, o2 = (ax + 2) % 3;
+              for (const s1 of [0, 1]) for (const s2 of [0, 1]) {
+                const dims = [EDGE * 2, EDGE * 2, EDGE * 2]; dims[ax] = size.getComponent(ax) + EDGE * 2;
+                const pos = c.clone();
+                pos.setComponent(o1, s1 ? hi.getComponent(o1) : lo.getComponent(o1));
+                pos.setComponent(o2, s2 ? hi.getComponent(o2) : lo.getComponent(o2));
+                const g = new THREE.BoxGeometry(...dims); g.translate(pos.x, pos.y, pos.z); edges.push(g);
+              }
+            }
+          } else if (p.kind === 'cyl') {
+            const a = new THREE.Vector3(...p.a), b = new THREE.Vector3(...p.b), ab = b.clone().sub(a);
+            const q = new THREE.Quaternion().setFromUnitVectors(up, ab.clone().normalize());
+            add(new THREE.CylinderGeometry(p.r2, p.r1, ab.length(), 32, 1), a.clone().add(b).multiplyScalar(0.5), q);
+          } else {
+            add(new THREE.SphereGeometry(1, 48, 32), new THREE.Vector3(...p.c), null, new THREE.Vector3(...p.r));
+          }
+        }
+        if (edges.length) {
+          // merge the bars into one mesh
+          let n = 0; for (const g of edges) n += g.attributes.position.count;
+          const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), idx = []; let off = 0;
+          for (const g of edges) {
+            pos.set(g.attributes.position.array, off * 3); nor.set(g.attributes.normal.array, off * 3);
+            for (const i of g.index.array) idx.push(i + off);
+            off += g.attributes.position.count;
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setIndex(idx);
+          const m = new THREE.Mesh(geo, edge); m.renderOrder = 3; group.add(m);
+        }
+        scene.add(group);
+        hazards.push({ group, mats: [flat, round, edge] });
+      }
+      return true;
+    };
+
+    // state: { cam: {pos, pitch, yaw}, haz: [[index, level, flash]], rings: [{c, r, a, yaw, az, focus, color}] }
+    window.drawAt = (state) => {
+      if (lost || !hazards.length) return false;
+      const { cam } = state;
+      camera.position.set(...cam.pos);
+      camera.rotation.set(cam.pitch, 0, cam.yaw);
+      camera.updateMatrixWorld();
+      camU.value.set(...cam.pos);
+      const fu = floorMat.uniforms;
+      fu.uYaw.value = cam.yaw;
+      const rings = state.rings.slice(0, MAX_RINGS);
+      fu.uCount.value = rings.length;
+      rings.forEach((r, i) => {
+        fu.uRingC.value[i].set(r.c[0], r.c[1]); fu.uRingR.value[i] = r.r; fu.uRingA.value[i] = r.a;
+        fu.uRingYaw.value[i] = r.yaw; fu.uRingAz.value[i] = r.az; fu.uRingFocus.value[i] = r.focus; fu.uRingCol.value[i].set(r.color);
+      });
+      for (const h of hazards) h.group.visible = false;
+      for (const [k, level, flash] of state.haz) {
+        const h = hazards[k]; if (!h) continue;
+        h.group.visible = level > 0.001;
+        for (const m of h.mats) { m.uniforms.uLevel.value = level; m.uniforms.uFlash.value = flash; }
+      }
+      composer.render();
+      ctx.drawImage(glCanvas, 0, 0, W, H);
+      return true;
+    };
+    window.sceneReady = true;
+  } catch (e) {
+    window.sceneError = String(e && e.stack || e);
+  }
+</script>
+</body>
+</html>

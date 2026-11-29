@@ -288,7 +288,8 @@ add("canopy", -2.0, 1.4, END - 1.4, END, 3.3, 3.38)
 add("frame", -2.0, 1.4, END - 1.42, END - 1.36, 3.2, 3.38)
 add("octa", 1.4, 4.2, END, END + 0.4, -0.1, 0); add("octa", 1.4, 4.2, END + 2.8, 42, -1.46, -1.36)
 haz("stairs", "drop", boxes("stairs", [B(1.4, 4.2, END + 0.4 + 0.3 * i, END + 0.7 + 0.3 * i, -1.6, -0.17 * (i + 1)) for i in range(8)], "octa"))  # stairs down into the passage
-add("mural", 1.4, 1.43, END + 0.4, 36, -1.4, 3.2)
+add("white", 1.4, 1.43, END + 0.4, 36, -1.4, 3.2)   # the passage's left wall: plain, like its right wall
+add("cream", 1.4, 4.2, 36, 36.3, -1.6, 3.2)          # the passage's far end (it used to open onto the night sky)
 add("concrete", 3.3, 4.2, END + 3.0, 36, -1.36, -0.86)
 for y in np.arange(END + 3.3, 36, 0.7):
     blob("shrub", 3.75, y, -0.6, rng.uniform(0.3, 0.42))

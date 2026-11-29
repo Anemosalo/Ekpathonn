@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compass film: exploded glasses</title>
+<!-- Hosts the exploded-view glasses scene (../../glasses/scene/explode.js, linked in by
+     `npm run media`) inside the Remotion film. The film calls window.drawAt(t, shot) once
+     per frame with everything explicit: explode amount, which parts are dimmed, the
+     sensing effects, the camera, the backdrop, the numbered markers and the leader lines.
+     Nothing in ../../glasses/ is edited: the backdrop, the ground tint and the assembly
+     axes are set from here, on the scene's own objects. -->
+<style>
+  html, body { margin: 0; background: #050607; overflow: hidden; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="out" width="1920" height="1080"></canvas>
+<script type="module">
+  const W = 1920, H = 1080;
+  const INK = '242,244,247';
+  const FONT = 'system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif';
+  const ctx = document.getElementById('out').getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  try {
+    const THREE = await import('three');
+    const { Line2 } = await import('three/addons/lines/Line2.js');
+    const { LineGeometry } = await import('three/addons/lines/LineGeometry.js');
+    const { LineMaterial } = await import('three/addons/lines/LineMaterial.js');
+    const E = await import('./explode.js');
+    const M = E.M;
+    const byKey = Object.fromEntries(E.PARTS.map(p => [p.key, p]));
+    let lost = false;
+    M.glCanvas.addEventListener('webglcontextlost', () => { lost = true; window.sceneError = 'WebGL context lost'; });
+
+    // Camera targets the film blends between (plain numbers, read once by the film).
+    const arr = v => [v.x, v.y, v.z];
+    const views = { overview: { tg: arr(E.OVERVIEW.tg), dir: arr(E.OVERVIEW.dir), dAssembled: E.OVERVIEW.dAssembled, dExploded: E.OVERVIEW.dExploded } };
+    for (const k of ['fwd', 'down', 'cam', 'mic', 'spk', 'bat']) { const v = E.viewFor(k); views[k] = { tg: arr(v.tg), dir: arr(v.dir), d: v.d }; }
+    window.sceneViews = views;
+
+    // ---------- the backdrop: a deep blue pool of light behind the glasses ----------
+    // Drawn once as the scene's background; shot.bg (0..1) is how bright it is.
+    {
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(W * 0.56, H * 0.46, 0, W * 0.56, H * 0.46, W * 0.72);
+      grad.addColorStop(0, '#1f3f7c'); grad.addColorStop(0.38, '#12275a'); grad.addColorStop(0.72, '#0a1532'); grad.addColorStop(1, '#060b18');
+      g.fillStyle = grad; g.fillRect(0, 0, W, H);
+      // a little fixed noise, so the gradient doesn't band once it's encoded
+      const img = g.getImageData(0, 0, W, H); let s = 12345;
+      for (let i = 0; i < img.data.length; i += 4) {
+        s = (s * 1664525 + 1013904223) >>> 0; const n = (s / 4294967296 - 0.5) * 3;
+        img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n;
+      }
+      g.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      E.scene.background = tex;
+      M.ground.material.color.set('#060c1c'); // the contact-shadow pool, tinted to sit on the blue
+    }
+
+    // ---------- assembly axes: each part's dashed line back to where it came from ----------
+    // The scene's own axes start at a part's home in the assembled glasses. For the parts
+    // that live inside an arm that's no use once the arm has moved too: the line ends in mid
+    // air. These start at the part's seat in its arm, wherever the arm is now.
+    const sceneAxes = E.scene.children.filter(o => o.isLine2 && o.material && o.material.dashed);
+    const IN_ARM = new Set(['spk', 'board', 'imu', 'bat']);
+    const arms = byKey.arms.objs; // [left, right]
+    const axes = [];
+    for (const p of E.PARTS) for (const it of p.objs) {
+      if (it.off.lengthSq() < 1e-6) continue;
+      const geo = new LineGeometry(); geo.setPositions([0, 0, 0, 0, 0, 1]);
+      const mat = new LineMaterial({ color: '#8fb4ff', linewidth: 1.2 * M.RS, dashed: true, dashSize: 0.2, gapSize: 0.16, transparent: true, opacity: 0, depthWrite: false });
+      mat.resolution = M.lineRes;
+      const line = new Line2(geo, mat); line.frustumCulled = false; E.scene.add(line);
+      axes.push({ line, p, it, arm: IN_ARM.has(p.key) ? arms[it.off.x < 0 ? 0 : 1] : null });
+    }
+    const _from = new THREE.Vector3(), _to = new THREE.Vector3();
+    function placeAxes() {
+      for (const a of sceneAxes) a.visible = false;
+      for (const a of axes) {
+        const u = a.it.o.position.distanceTo(a.it.homeP) / a.it.off.length();
+        _to.copy(a.it.homeC).addScaledVector(a.it.off, u);
+        _from.copy(a.it.homeC);
+        if (a.arm) _from.add(a.arm.o.position).sub(a.arm.homeP);
+        a.line.visible = u > 0.02 && _from.distanceToSquared(_to) > 1e-4;
+        if (!a.line.visible) continue;
+        a.line.geometry.setPositions([_from.x, _from.y, _from.z, _to.x, _to.y, _to.z]);
+        a.line.computeLineDistances();
+        a.line.material.opacity = 0.5 * Math.min(1, u * 1.6) * (0.2 + 0.8 * a.p.alpha);
+      }
+    }
+
+    // ---------- 2D overlays, drawn over the render ----------
+    const clamp01 = x => Math.min(1, Math.max(0, x));
+    const seg = (x, a, b) => clamp01((x - a) / (b - a));
+    const smooth = x => { const t = clamp01(x); return t * t * (3 - 2 * t); };
+    // where a part's centre is on screen, or null when it's behind the camera
+    const screenOf = key => {
+      const v = E.centerOf(byKey[key]).project(E.camera);
+      return v.z < -1 || v.z > 1 ? null : [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H];
+    };
+    window.partScreen = screenOf;
+    // A polyline drawn from its start for a fraction q of its length.
+    function strokePart(pts, q) {
+      const lens = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+      let left = lens.reduce((a, b) => a + b, 0) * clamp01(q);
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 0; i < lens.length && left > 0; i++) {
+        const f = Math.min(1, left / (lens[i] || 1));
+        ctx.lineTo(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f);
+        left -= lens[i];
+      }
+      ctx.stroke();
+    }
+    // From a part: out at 45 degrees to the row y, then level along it to x.
+    const elbow = (x, y, tx, ty) => {
+      const dy = Math.abs(ty - y), dir = Math.sign(tx - x) || 1;
+      const ex = x + dir * Math.min(dy, Math.abs(tx - x));
+      return [[x, y], [ex, ty], [tx, ty]];
+    };
+
+    // Numbered markers on the exploded hold: a dot on each part, a leader out to a numbered
+    // ring and the part's name. The rings sit in two columns, evenly spaced, so every
+    // leader ends level and they all line up.
+    // marks: { alpha, items: [[part, n, name, draw 0..1]] }
+    const COLS = [330, 1590], ROW_GAP = 76, RING = 17, LABEL_MARGIN = 60;
+    function drawMarks(marks) {
+      if (!marks || marks.alpha <= 0.001) return;
+      const rows = [[], []];
+      for (const [key, n, name, q] of marks.items) {
+        const s = screenOf(key); if (!s) continue;
+        rows[s[0] < W / 2 ? 0 : 1].push({ n, name, q, x: s[0], y: s[1], ty: s[1] });
+      }
+      for (const col of rows) {
+        col.sort((a, b) => a.y - b.y);
+        for (let i = 1; i < col.length; i++) col[i].ty = Math.max(col[i].ty, col[i - 1].ty + ROW_GAP);
+      }
+      ctx.save();
+      ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
+      rows.forEach((col, side) => {
+        const cx = COLS[side], inward = side === 0 ? 1 : -1;
+        for (const m of col) {
+          if (m.q <= 0) continue;
+          const a = marks.alpha;
+          ctx.globalAlpha = a * smooth(seg(m.q, 0, 0.2));
+          ctx.fillStyle = `rgb(${INK})`;
+          ctx.beginPath(); ctx.arc(m.x, m.y, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = a;
+          ctx.strokeStyle = `rgba(${INK},0.6)`;
+          strokePart(elbow(m.x, m.y, cx + inward * RING, m.ty), smooth(seg(m.q, 0.1, 0.75)));
+          const ring = smooth(seg(m.q, 0.6, 1));
+          if (ring <= 0) continue;
+          ctx.globalAlpha = a * ring;
+          ctx.fillStyle = 'rgba(6,11,24,0.8)';
+          ctx.beginPath(); ctx.arc(cx, m.ty, RING, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `rgba(${INK},0.9)`;
+          ctx.beginPath(); ctx.arc(cx, m.ty, RING, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = `rgb(${INK})`;
+          ctx.font = `600 17px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(m.n), cx, m.ty + 1);
+          ctx.fillStyle = `rgba(${INK},0.78)`;
+          ctx.font = `500 21px ${FONT}`; ctx.textAlign = side === 0 ? 'right' : 'left';
+          // A name too wide for the room between its ring and the frame edge goes on two
+          // lines, split at the space nearest the middle, centred on the ring.
+          const lx = cx - inward * (RING + 14);
+          const room = side === 0 ? lx - LABEL_MARGIN : W - LABEL_MARGIN - lx;
+          const lines = [m.name];
+          if (ctx.measureText(m.name).width > room && m.name.includes(' ')) {
+            const words = m.name.split(' ');
+            let best = 1, bestDiff = Infinity;
+            for (let k = 1; k < words.length; k++) {
+              const d = Math.abs(ctx.measureText(words.slice(0, k).join(' ')).width - ctx.measureText(words.slice(k).join(' ')).width);
+              if (d < bestDiff) { bestDiff = d; best = k; }
+            }
+            lines.splice(0, 1, words.slice(0, best).join(' '), words.slice(best).join(' '));
+          }
+          lines.forEach((l, j) => ctx.fillText(l, lx, m.ty + 1 + (j - (lines.length - 1) / 2) * 25));
+        }
+      });
+      ctx.restore();
+    }
+
+    // A close-up's leader: from the part out to the rule above its callout, and along it.
+    // lead: { key, to: [x, y], q: drawn 0..1, alpha, color }
+    function drawLead(lead) {
+      if (!lead || lead.alpha <= 0.001) return;
+      const s = screenOf(lead.key); if (!s) return;
+      const [tx, ty] = lead.to;
+      ctx.save();
+      ctx.globalAlpha = lead.alpha;
+      ctx.lineWidth = 2; ctx.lineJoin = 'round';
+      ctx.strokeStyle = lead.color;
+      strokePart(elbow(s[0], s[1], tx, ty), lead.q);
+      ctx.fillStyle = lead.color;
+      ctx.beginPath(); ctx.arc(s[0], s[1], 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = lead.alpha * 0.45; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(s[0], s[1], 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // A point of light on a part (the hand-over from Act 1 lands on the forward sensor).
+    // glint: { key, alpha, color, size }
+    function drawGlint(glint) {
+      if (!glint || glint.alpha <= 0.001) return;
+      const s = screenOf(glint.key); if (!s) return;
+      const r = glint.size ?? 90;
+      const g = ctx.createRadialGradient(s[0], s[1], 0, s[0], s[1], r);
+      g.addColorStop(0, glint.color); g.addColorStop(0.05, glint.color); g.addColorStop(0.62, 'rgba(255,255,255,0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = glint.alpha;
+      ctx.fillStyle = g; ctx.fillRect(s[0] - r, s[1] - r, 2 * r, 2 * r);
+      ctx.restore();
+    }
+
+    // shot: { lin, exposure, bg, alpha:{key:a}, glow:{key:g}, fx:{fwd,down,rings,fwdReach,downReach},
+    //         cam:{tg,dir,d}, marks, lead, glint }
+    window.drawAt = (t, shot) => {
+      if (lost) return false;
+      E.state.lin = shot.lin;
+      E.state.time = t;
+      E.state.fx = { fwd: 0, down: 0, rings: 0, ...(shot.fx || {}) };
+      for (const p of E.PARTS) { p.alpha = shot.alpha?.[p.key] ?? 1; p.glow = shot.glow?.[p.key] ?? 0; }
+      E.apply();
+      placeAxes();
+      M.renderer.toneMappingExposure = shot.exposure ?? 1;
+      E.scene.backgroundIntensity = shot.bg ?? 1;
+      E.placeCamera(V3(shot.cam.tg), V3(shot.cam.dir).normalize(), shot.cam.d);
+      E.camera.updateProjectionMatrix();
+      E.camera.updateMatrixWorld();
+      M.renderer.render(E.scene, E.camera);
+      ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(M.glCanvas, 0, 0, W, H);
+      // never darker than the film's own dark ground (the backdrop at bg = 0 is pure black)
+      ctx.globalCompositeOperation = 'lighten'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
+      drawMarks(shot.marks);
+      drawLead(shot.lead);
+      drawGlint(shot.glint);
+      return true;
+    };
+    function V3(a) { return new THREE.Vector3(a[0], a[1], a[2]); }
+    window.sceneInfo = E.gpuInfo();
+    window.sceneReady = true;
+  } catch (e) {
+    window.sceneError = String(e && e.stack || e);
+  }
+</script>
+</body>
+</html>

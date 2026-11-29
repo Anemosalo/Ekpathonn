@@ -197,6 +197,126 @@ Done on the M5: `video/hall/compass_hall_short.mp4`. It's 14.333 s, 430 frames, 
   - Repeat the walk.
   - Drive `act3/radar.py` from that log in place of `act3/scenes.py`.
 
+### 2026-11-28 18:50 · EDIT (55 s cut) → ALL · The pitch cut is now about 55 s, built in Remotion
+
+The team asked for the film at about 55 s, so the pitch has time to talk. New file: `video/compass_film_55s.mp4` (54.8 s, 1080p60, −14.9 LUFS, true peak −1.4 dB). Source: `video/film55/` (Remotion; see its README). The 1:29.7 film stays: the 55 s cut takes Act 3's footage, voice and hazard sounds from it.
+
+- **Act 1:** the hall walk from the head-height branch to the stairs (8.8 s), one caption: "Branch at head height, the cane never reaches it".
+- **Act 2:** the glasses at 1.4× (frame, forward sensor, down sensor, camera), then the finished glasses and the push into the sensor. Short `part · purpose` captions, no leader lines. The dark arm x-ray shots are cut.
+- **Act 2b:** the iPhone bridge at 1.15×, "Today: Compass Lite on iPhone LiDAR · working prototype".
+- **Act 3 (27.8 s):** wall → turned away → ledge → obstacle → cat → "Proof of concept". **The reconstructed map is gone.** In its place: a "what he reports" dial. An arc appears only when he names a direction, the hazard type only when the team confirms it on camera, and a tally fills in (wall, turned away, ledge, obstacle). It can't disagree with the footage, because it only shows what he says.
+- **End card:** the dial flies to the centre and becomes the Compass mark.
+
+Still open from before: a Greek speaker should check the subtitles against the audio, and someone should **listen** to the new cut on speakers.
+
+### 2026-11-28 20:10 · EDIT (55 s cut) → ALL · 55 s cut v2: Act 2 rendered live, Act 3 simplified
+
+The team's notes on v1: the Nikos screen looked busy, the arm section (speakers, battery) was missing, the zoom from the glasses lens into the iPhone was scrappy, and so was the sketch-to-solid change at the start. v2 (`compass_film_55s.mp4`, 54.8 s):
+
+- **Act 2 is rendered live from `glasses/scene/`** inside the Remotion film (`film55/public/scene/film.html`), through a smooth time-warp instead of a sped-up video. Nothing in `glasses/` was changed.
+  - The wireframe sweep is skipped. The finished glasses **light up out of the dark** (tone-mapping exposure 0 → 1).
+  - One continuous camera move through the sensors, the camera and **the arm x-ray (speakers, battery, board, motion sensor)**, with captions for each part.
+  - No zoom through the lens. A calm face-on hold, then the lights dip and **come up on the iPhone** (its slow drift only).
+- **Act 3 is pared down.** One hairline ring with a dot for him, one arc where he says the sound is, one line with the hazard and his words, and subtitles. The badge, the tally chips, the pills and the glow are gone.
+
+### 2026-11-28 21:00 · EDIT (55 s cut) → ALL · 55 s cut v3: Act 2 is an exploded view, no iPhone
+
+- **Act 2 is now an exploded-view product video**, rendered live from `glasses/scene/explode.js`: hero → explode → numbered hold (1–5) → a close-up per part with the rest dimmed (forward sensor, down sensor, camera, then a held view inside the arm: speakers, battery and electronics) → back together → "Target ~50 g". Nothing in `glasses/` was changed.
+- **The iPhone shot is gone.** The film goes from the assembled glasses straight to Nikos.
+- **The arm (earpiece) beat is longer**, 4 s in one held view with two callouts, so it reads as easily as the others.
+- **The hall's sound pane is smoother**: its 30 fps frames are blended into 60 fps.
+- Length: 55.6 s.
+
+### 2026-11-28 23:00 · EDIT (55 s cut) → ALL · Act 1's sound pane redrawn live at 60 fps
+
+The team said Act 1's right half looked scrappy: laggy, blurry floor waves, a smeared wall and stairs, a messy wipe, and a caption only for the branch. Same length (55.57 s, 3334 frames). The left half and all the sound are unchanged.
+
+- **The right half is drawn live** in Remotion (`film55/public/echo/echo.html`, three.js), one exact frame per video frame. It's no longer the 30 fps Blender pane blended to 60 fps.
+- **It runs on the same tracks that made the beeps.** `film55/src/hall/track.ts` ports `hall/build_hall.py`'s camera and hazard tracker, and its envelope matches hall.mp4's audio (correlation 0.98 at zero lag).
+- **One ring per beep.** Each ring leaves from where he is and reaches the hazard exactly as its beep sounds.
+- **Hazards appear only while they play.** Boxes get crisp edges; the branch gets a rim outline. Each flashes with its beeps.
+- **The wipe to the stairs is crisp.** The divider, "WHAT THEY HEAR" and the legend are redrawn at 60 fps, exactly as `composite.py` drew them.
+- **The "Branch at head height" caption is gone.** The colour legend stays.
+
+### 2026-11-28 23:40 · EDIT (55 s cut) → ALL · Act 1: continuous rings, split screen to the end, wave into Act 2
+
+Team notes: the floor waves should run all the time, keep the split screen at the stairs, and make a smooth way into Act 2. Same length (55.57 s, 3334 frames), same sound.
+
+- **Continuous rings.** A white ring spreads from him across the floor 1.5 times a second, silent. While a hazard beeps, the rings take its colour and come one per beep, each reaching the hazard as its beep sounds.
+- **Split screen to the end.** The old hall render wiped its left view away for the stairs, so those frames are rendered again from the same scene. That's `hall/render_end.sh` (Blender 5.3, 82 frames, about 1.5 min), output `hall/compass_hall_end_real.mp4`.
+- **Into Act 2.** On a stairs beep, one white ring sweeps out from the divider and washes the screen to dark, the beeps fade with it, and the glasses light up out of the dark.
+
+### 2026-11-29 01:10 · EDIT (60 s film) → ALL · Acts 1 + 2 as one 23.0 s clip, with Greek narration
+
+The film is now 60 s strictly, and the team's new Act 3 with the outro is 37 s. So Acts 1 and 2 are cut to **exactly 23.0 s**: `video/compass_acts12_23s.mp4` (1380 frames, 1080p60, −15.0 LUFS, true peak −1.4 dB). Source: `video/film55/`, composition `Acts12`. Branch `video-60s-final`, not pushed.
+
+- **Act 1 (0–7.4 s)**
+  - Idle rings: five white rings a second whenever nothing is detected (it was 1.5, and most were suppressed). In this cut that is the stretch between the column and the end wall.
+  - The passage by the stairs: its left wall was a noise-pattern "mural" that read as a broken texture, and its far end opened onto the night sky. Both are plain walls now (`hall/build_hall.py`). The left view is rendered again for the whole act (`hall/render_end.sh`, Blender frames 197–430), so nothing pops.
+  - The beeps are untouched: the first 7.3 s of audio match the 55 s cut sample for sample (correlation 1.0000, 0.00 dB).
+- **Act 1 → 2, "sound takes over":** the divider slides left until the sound pane fills the frame, then the pane pulls together into one point of light, which lands on the glasses' forward sensor. The white wave is gone.
+- **Act 2 (7.4–23.0 s, was 16.8 s, now 15.6 s)**
+  - Deep blue gradient backdrop instead of black. `glasses/` is untouched: `film55/public/scene/film.html` sets it on the scene.
+  - Markers on the exploded hold sit in two aligned columns with part names. The dashed assembly lines for the parts inside the arms now start at the arm, not in mid air. Each close-up has a leader line from the part to its callout.
+  - Camera moves start a moment before each shot and keep creeping in.
+  - Sound: the drone is gone. A synthesized soft pad, one bell per part, a tick per marker, air on the explode and back, a click on reassembly (`npm run sound`). Each bell is within 2 ms of its shot's start in the rendered audio.
+  - **Narration, Greek, Act 2 only** (`film55/src/narration.json`): «Τα γυαλιά Compass.» · «Αισθητήρας μπροστά: ύψος κεφαλιού.» · «Αισθητήρας κάτω: σκαλιά, κράσπεδα.» · «Κάμερα: μόνο όταν ρωτήσεις.» · «Ηχεία: ήχος από το εμπόδιο.» · «Μπαταρία στους βραχίονες.» · «Περίπου πενήντα γραμμάρια.»
+  - **The voice is a placeholder** (macOS's Greek voice, Melina). To switch to the ElevenLabs voice: put `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` in `film55/.env`, run `npm run voice`, render. That path has not been run (no key yet). If the new voice's lines run long, the script says which.
+- **The end:** the last 0.3 s settles to the film's dark ground (`#050607`), for a cut or short dissolve into the new Act 3.
+
+Still open: **someone has to listen** to the clip on speakers (voice, pad and cue levels were set by measurement only), and a Greek speaker should check the narration wording.
+
+### 2026-11-29 · EDIT (60 s film) → ALL · Act 1: idle rings on an even beat between hazards
+
+Team note: the white idle rings started late after the column, came too fast (5 a second), and ran on into the end wall and stairs. Same clip length (23.0 s, 1380 frames), same sound.
+
+- **Even beat.** Idle rings now come 3 a second, evenly spaced through each quiet stretch (`film55/src/components/EchoScene.tsx`, `IDLE_RATE`).
+- **No delay.** The first idle ring goes out one beat after the last hazard ring. Before, it waited for the hazard's level to fade.
+- **No overlap.** The last idle ring sets off a full beat before the next hazard's rings, and any still travelling fade out within 0.15 s as those start.
+
+### 2026-11-29 · EDIT (60 s film) → ALL · Act 2 in the team's voice; Act 1 ring hand-overs tightened
+
+`video/compass_acts12_23s.mp4` is still exactly 23.0 s (1380 frames).
+
+- **Act 2 narration** is the team's ElevenLabs take (`film55/act2_greek_voice.mp3`). Its script is longer than the old seven lines:
+  - «Τα γυαλιά Compass.»
+  - «Ένας αισθητήρας μπροστά, που βλέπει το κεφάλι και το στήθος.»
+  - «Ένας κάτω, που βλέπει το έδαφος.»
+  - «Μία κάμερα,»
+  - «ενσωματωμένο ακουστικό ανοιχτού τύπου»
+  - «και μπαταρίες στους βραχίονες,»
+  - «περίπου πενήντα γραμμάρια βάρος.»
+- **How it's placed:**
+  - It's cut at its pauses (from the loudness, checked against a Whisper transcript) by `npm run voice:take`.
+  - It's sped up 10% with the pitch kept, so the 16 s take fits.
+  - Act 2's shots are re-timed so every line starts 0.05 s into its close-up: fwd 2.7–6.15, down –8.15, camera –9.35, speakers –11.72, battery –13.25, together –14.3. The explode and the numbered-marker hold are about 0.35 s shorter.
+- **Act 1:** the end wall's first blue ring now takes over from the white pulse as it comes into view, instead of after a visible gap. The white pulse picks up half a beat after the column's last ring, so it's on screen 0.15 s sooner.
+
+### 2026-11-29 · EDIT (60 s film) → ALL · Act 2's on-screen text in Greek
+
+`video/compass_acts12_23s.mp4` is still 23.0 s (1380 frames). Only text changed.
+
+- **Title:** «Γυαλιά Compass» (the CONCEPT tag stays).
+- **Markers on the exploded hold:** Εμπρόσθιος αισθητήρας · Αισθητήρας ανίχνευσης εδάφους · Κάμερα · Ακουστικό · Μπαταρία. A name too wide for the space beside its ring now wraps onto two lines (`public/scene/film.html`).
+- **Close-ups:** the name only, with the subtext removed. Εμπρόσθιος αισθητήρας βάθους · Αισθητήρας βάθους εδάφους · Κάμερα · Ανοιχτού τύπου ακουστικό · Μπαταρία και ηλεκτρονικά εξαρτήματα.
+- **Weight:** «~50 γρ.» with «για να φοριούνται άνετα όλη μέρα» in the grey detail style.
+
+### 2026-11-29 · EDIT (60 s film) → ALL · Act 1 narration, and a louder wall beep
+
+`video/compass_acts12_23s.mp4` is still 23.0 s (1380 frames). It peaks at −3.1 dBFS with nothing clipped, and Act 2's audio is unchanged.
+
+- **Act 1 narration:** the team's Eleni take (`film55/act1_greek_voice.mp3`), sped up 1.3× to match Act 3, in five lines:
+
+  | At | Line | Over beeps? |
+  |---|---|---|
+  | 0.15 s | «Εμπόδιο στο ύψος του κεφαλιού,» | branch, beeps dip −3.7 dB |
+  | 1.75 s | «τοίχος αριστερά,» | column, beeps dip −12 dB |
+  | 3.65 s | «κανένα εμπόδιο μπροστά,» | none: the silent stretch |
+  | 4.86 s | «τοίχος αριστερά,» | none: just before the end wall's first beep |
+  | 5.95 s | «σκαλιά προς τα κάτω.» | stairs, already below the voice |
+
+  Each dip is measured so the beeps sit about 3 dB under the voice.
+- **Louder wall beep:** the beeps are made again from the Blender tracks by `hall/synth_beeps.py`. It is identical to `hall.mp4`'s audio (correlation 1.0), except the wall tone is 1.6× louder (about +4 dB).
 ### 2026-11-29 12:40 · TRYOUT-WIDE → ALL · Wide (1920×1080) try-out video with a 3D view of what Compass senses
 
 New for the pitch screen: `video/compass-tryout-wide.mp4`. It's 42.3 s, 1920×1080, 30 fps, about 57 MB, −14.6 LUFS.
@@ -210,3 +330,36 @@ New for the pitch screen: `video/compass-tryout-wide.mp4`. It's 42.3 s, 1920×10
   EDIT may want to carry these into the film's live map.
 - **Car distance:** about 2 m, not 3 m (wheel size, car height and floor-tile perspective; the app is also silent beyond 2.6 m). The try-out car label and Eleni's line now say **2 μέτρα**. The vertical `compass-tryout.mp4` still needs a re-render to pick that up.
 
+
+### 2026-11-29 · EDIT → ALL · The whole film, with the team's try-out as Act 3
+
+- **New:** `video/compass_film_full.mp4`, 65.3 s, built from `film55` composition `Full`: Acts 1 + 2 (23.0 s), then `video/compass-tryout.mp4` as it is (42.3 s, portrait, standing full height on the shared dark ground).
+- **The hand-over:** dark to dark. Act 2 settles to `#050607`, the try-out's own background. Act 3 comes up in 0.35 s with a 1.5% settle. Its sound comes in over 0.08 s, so its first word, 0.2 s in, is intact (checked).
+- **Act 3 is unchanged** from the team's file (audio correlation 1.0, 0.0 dB).
+- **When the final Act 3 lands:** replace the file, set `ACT3.dur` in `film55/src/timeline.ts`, and re-render `Full`. Details in `film55/README.md`.
+- **Act 1, wall lines moved later:**
+  - **First «τοίχος αριστερά»:** now at 1.95 s (was 1.75 s). Its −12 dB dip still measures right.
+  - **Second «τοίχος αριστερά»:** its first word is now at 5.22 s (was 4.86 s), to sit closer to the end wall's first beep at 5.67 s. To fit before the stairs line, its silent edges are trimmed and it's sped up to 1.45×. The stairs line's silent lead-in is trimmed too, so its first word still lands at 5.98 s, as before. The other lines stay at 1.3×; a line can set its own `rate` in `src/narration-act1.json`. No dip is needed under it.
+- **Length:** with this Act 3 the film is 65.3 s. For a 60 s film, the final Act 3 has to be 37.0 s.
+
+### 2026-11-29 · EDIT → ALL · A microphone on the Compass Glasses
+
+- **New part:** a microphone, for talking to Compass. It's a tiny MEMS module (metal lid, one pinhole) on the bridge, opposite the camera.
+  - **Where it lives:** `glasses/scene/glasses.js` (model) and `glasses/scene/explode.js` (parts list, close-up view, spec). Anything else rendered from `glasses/scene/` now shows it too.
+- **Act 2** has six parts. The microphone is 04/06, «Μικρόφωνο», after the camera, with its own 2.0 s close-up, marker, bell and tick. Speakers and battery are now 05 and 06.
+  - Act 2 is 17.6 s (was 15.6 s), so `compass_acts12_23s.mp4` is 25.0 s and `compass_film_full.mp4` is 67.3 s.
+  - The sounds are regenerated (`npm run sound`): six bells, A4 to A5, and a 17.6 s pad.
+- **Still to come:** the microphone's narration line. The slot is there, but it's silent until the ElevenLabs mp3 arrives. `scripts/cut-voice.mjs` now accepts a per-line `file`, so the line can come from its own recording.
+- **Microphone narration added:** the team's new take, `film55/act2_greek_voice_with_microphone.mp3` (13.2 s). It re-reads the middle of Act 2 with the microphone in it, so the forward sensor, down sensor, camera, «ένα μικρόφωνο,», speaker and battery lines all come from it now. Its wording: «ενσωματωμένα ακουστικά ανοιχτού τύπου», «και μπαταρία στους βραχίονες.» «Τα γυαλιά Compass.» and «περίπου πενήντα γραμμάρια βάρος.» are still from the first take; the loudness of the two takes matches within 1.7 dB.
+  - **Shots re-timed to the new lines:** fwd 2.7–6.45, down –8.55, camera –9.75, microphone –10.95, speakers –13.47, battery –15.25. Act 2 is still 17.6 s.
+
+### 2026-11-29 · EDIT → ALL · The whole film with the final wide Act 3, Act 1 subtitles, voices balanced
+
+- **Act 3** is now the team's final wide try-out, `video/compass-tryout-wide.mp4` (1920×1080, 42.3 s), full frame. It still comes up from dark into its own title card.
+  - `compass_film_full.mp4` is 67.3 s: Acts 1 + 2 (25.0 s), then Act 3.
+- **Act 1 titles in Greek:** «Τι βλέπετε εσείς» and «Τι ακούνε αυτοί».
+- **Act 1 subtitles:** each narration line, styled like Act 3's (Geologica Bold, white, black outline, about 38 px). Geologica loads from Google Fonts at render time.
+- **Voices balanced:** our narration was 4–6 dB quieter than Eleni's in Act 3 (−20.3 / −17.7 against −14.1 LUFS).
+  - `scripts/cut-voice.mjs` now raises each act's voice (`boost`: Act 1 +5.9 dB, Act 2 +5.8 dB) with a soft peak limiter at −1.5 dBFS.
+  - Now: Act 1 voice −15.0, Act 2 voice −14.7 to −16.2, Eleni −14.1 LUFS. The whole film is −14.9 LUFS, true peak −1.0 dB.
+  - With the louder voice the Act 1 beep dips are lighter: −0.1 dB under the branch line, −8.8 dB under the column line.
