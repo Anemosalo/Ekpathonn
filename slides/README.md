@@ -7,10 +7,10 @@
 | [`TALKING_POINTS.md`](TALKING_POINTS.md) | What we say out loud for each slide: everything that was taken off the slides to keep one message per slide. |
 | [`ACCESSIBILITY.md`](ACCESSIBILITY.md) | **Read before presenting.** How to make the pitch accessible: live subtitles, a QR code to a live transcript, alt text and more. |
 | [`LIVE.md`](LIVE.md) | The page the live-captions QR code opens. On the day, paste the live transcription link into it. Don't move or rename it. |
-| [`TRANSCRIPT.md`](TRANSCRIPT.md) | The page the second QR code opens: the spoken script in Greek and English, with what each slide shows. Keep it in step with the speaker notes. Don't move or rename it. |
+| [`TRANSCRIPT.md`](TRANSCRIPT.md) | The spoken script (linked from `LIVE.md`, no QR code of its own) in Greek and English, with what each slide shows. Keep it in step with the speaker notes. Don't move or rename it. |
 | [`live/`](live/README.md) | Our live captions: `speaker.html` listens in Chrome, `index.html` shows the text on phones. `LIVE.md` links to it. How to run it on the day is in `live/README.md`. |
 
-9 slides, all in the Compass brand: 1 title, 2 problem, 3 solution, 4 demo (a 16:9 slot for the video, and how Compass is built today and next), 5 what exists today, 6 market and business model, 7 plan, 8 team, 9 thanks. The speaker notes hold the spoken script for each slide and the backup answers for jury questions. Slides 4, 8 and 9 have no notes yet, and slide 8 still needs the four team members' roles, studies and photos.
+9 slides, all in the Compass brand: 1 title, 2 problem, 3 solution, 4 demo (a 16:9 slot for the video, and how Compass is built today and next), 5 what exists today, 6 market and business model, 7 plan, 8 team, 9 thanks. The speaker notes hold the 3-minute spoken script for each slide, with the seconds for each, and the backup answers for jury questions. Slide 8 still needs the four team members' roles, studies and photos.
 
 ## Editing as a team
 
@@ -38,7 +38,7 @@ The deck follows the Compass look from `video/GLASSES_BRIEF.md` and `video/STORY
 | **Font** | **Geologica**, Bold for titles and numbers, Regular for text. It is embedded in the `.pptx`. To type new text in it, install it from [Google Fonts](https://fonts.google.com/specimen/Geologica). The logo's wordmark is Inter, as in the film, drawn as outlines. |
 | **Sizes** | Titles 44 pt. Key sentence 24 pt. Body 20–24 pt. Labels 16–18 pt. Footnotes 13 pt. Big numbers 44–88 pt. |
 | **Layout** | Safety margins: 96 pt left and right, about 52 pt at the top and 40 pt at the bottom. Nothing goes outside them. Title and key sentence at the top, the content in between, and a footer with the small logo, the sources and the slide number. |
-| **QR codes** | Slides 1 and 9: two QR codes under the glasses render, one for live captions (`LIVE.md`) and one for the script (`TRANSCRIPT.md`). Slides 2–8: a small live-captions QR code in the top-right corner. Every code has its link written under it and alt text. Dark modules on a white square, so every phone camera reads it. The codes point to `main`, so they work once this branch is merged. |
+| **QR codes** | Slides 1 and 9: one live-captions QR code (`LIVE.md`) in the bottom-right corner, on the safety margins. Slides 2–8: a small live-captions QR code in the top-right corner. The code has its link written under it and alt text. Dark modules on a white square, so every phone camera reads it. The codes point to `main`, so they work once this branch is merged. |
 | **Titles** | Every slide's title is in the real title placeholder, so screen readers and **Check Accessibility** find it. |
 | **Grouping** | Group by spacing first, then a hairline. A box only where it means something (the tester's words on slide 7, the sound tiles). Spacing steps of 8, 16, 24, 32, 48 and 64 pt, with more space above a heading than below it. |
 | **Banned** | Following the [Impeccable](https://github.com/pbakaus/impeccable) design rules: small labels above headings ("eyebrows"), a big number with a small label and an accent inside a card, rows of equal cards as structure, Unicode symbols standing in for drawn icons, decorative "pills", a bar down one side of a box, gradient text, particles or glow. |
