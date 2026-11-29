@@ -1,0 +1,7 @@
+numpy
+opencv-python
+pillow
+sounddevice
+# Windows: DirectML runs the depth AI on any graphics card (Intel, AMD or NVIDIA); elsewhere the CPU build
+onnxruntime-directml; sys_platform == "win32"
+onnxruntime; sys_platform != "win32"

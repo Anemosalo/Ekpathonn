@@ -119,6 +119,7 @@ Lite and Glasses share the same code. Only the source of depth changes.
 | [`SPEC.md`](SPEC.md) | Product spec |
 | [`ios/`](ios/) | Compass Lite: the iOS app (Swift, ARKit, AVAudioEngine), Xcode project in `ios/Compass.xcodeproj` |
 | [`backend/`](backend/) | Python FastAPI vision server (Gemini): scene context, hazard checks, spoken descriptions |
+| [`glasses-demo/`](glasses-demo/) | Stage prototype of Compass Glasses: a webcam on glasses and a laptop. A depth AI from one camera, 9 slices, beeps from the obstacle's direction (Windows setup included) |
 | [`prototype/sound-lab.html`](prototype/sound-lab.html) | **Sound Lab**: open it in a browser with earbuds to hear the sound language in 3D, take an eyes-closed test, tune the sounds and export them to Swift |
 | [`docs/`](docs/) | Diagrams |
 | [`video/`](video/) | The pitch demo film and the narrated try-out video with Νίκος Αποστολίδης |
