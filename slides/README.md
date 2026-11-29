@@ -10,7 +10,7 @@
 | [`TRANSCRIPT.md`](TRANSCRIPT.md) | The spoken script (linked from `LIVE.md`, no QR code of its own) in Greek and English, with what each slide shows. Keep it in step with the speaker notes. Don't move or rename it. |
 | [`live/`](live/README.md) | Our live captions: `speaker.html` listens in Chrome, `index.html` shows the text on phones. `LIVE.md` links to it. How to run it on the day is in `live/README.md`. |
 
-9 slides, all in the Compass brand: 1 title, 2 problem, 3 solution, 4 demo (a 16:9 slot for the video, and how Compass is built today and next), 5 what exists today, 6 market and business model, 7 plan, 8 team, 9 thanks. The speaker notes hold the 3-minute spoken script for each slide, with the seconds for each, and the backup answers for jury questions. Slide 8 still needs the four team members' roles, studies and photos.
+9 slides, all in the Compass brand: 1 title, 2 problem, 3 solution, 4 demo (the embedded demo film, and how Compass is built today and next), 5 what exists today, 6 market and business model, 7 plan, 8 team, 9 thanks. The speaker notes hold the 3-minute spoken script for each slide, with the seconds for each, and the backup answers for jury questions. Slide 8 still needs the four team members' roles, studies and photos.
 
 ## Editing as a team
 
@@ -45,7 +45,7 @@ The deck follows the Compass look from `video/GLASSES_BRIEF.md` and `video/STORY
 
 Images are in `art/`: `problem-scene.svg` (slide 2) and two crops of the glasses stills from `video/glasses/stills/` (slides 1, 3 and 9). Every image has alt text.
 
-Slide 4 has a grey 16:9 frame where the demo video goes: insert the video, size it to the frame and delete the frame. Set the video to **Play Full Screen** so it fills the screen when it plays.
+Slide 4 has the demo film embedded (`video/compass_film_full.mp4`, 67 s, with sound) in its 16:9 slot. It plays **full screen when you click** (or press the clicker/space) on slide 4, and comes back to the slide when it ends. Its alt text describes the three parts. It makes the deck about 50 MB. If the film changes, replace the video on slide 4 (right-click → **Change Video**) and keep **Play Full Screen** on.
 
 On slide 8, each grey rectangle is a photo frame: select it, choose **Shape Format → Shape Fill → Picture**, pick the photo, and delete the word "φωτογραφία". Then replace "Ρόλος στην ομάδα" and "Σπουδές".
 
