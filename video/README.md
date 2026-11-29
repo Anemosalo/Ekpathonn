@@ -11,6 +11,33 @@ The ΕΚΠΑthon demo video: **1:29.7**, played during the 3-minute pitch.
 | `hall/` | Act 1: the hall walk render (Blender) |
 | `glasses/` | Act 2: the glasses renders, source and `NOTES.md`, plus the iPhone bridge shot |
 | `act3/` | Act 3: the scripts that build the Nikos section: cuts, subtitles, hazard sounds and the live map |
+| [compass-tryout.mp4](compass-tryout.mp4) | **The try-out video** (see below). 1080×1920 vertical, 42.3 s, about 59 MB |
+| `compass-tryout/` | The Remotion project that builds the try-out video |
+
+## Try-out video (`compass-tryout.mp4`)
+
+A short vertical video of Νίκος Αποστολίδης, who has total vision loss, testing Compass on campus (with his consent). It's narrated in Greek so blind viewers can follow it too.
+
+| Time | What |
+|---|---|
+| 0:00–0:06 | Intro card: who Nikos is, with narration |
+| 0:06–0:27 | The walk, with Greek captions of what is said |
+| 0:27–0:32 | Freeze on the car: "Παρκαρισμένο αυτοκίνητο, περίπου 3 μέτρα, κέντρο και λίγο αριστερά" |
+| 0:32–0:35 | The walk continues |
+| 0:35–0:39 | Freeze on open space: why Compass stays silent, typed on screen |
+| 0:39–0:42 | Outro: Compass logo and the slogan «Άκου το επόμενό σου βήμα.» |
+
+**How it's made:**
+- Captions were transcribed with Whisper and corrected by hand.
+- Every on-screen text is also spoken, by the ElevenLabs voice "Eleni" (Eleven v3), sped up to 1.3×. The original clips are in `compass-tryout/scripts/narration-src/`.
+- Nikos's voice was boosted and evened out (about −15 LUFS).
+- Fonts are Geologica, the slide font.
+
+**To change it:** in `compass-tryout/`, run `npm install`, then `npm run dev` to edit in Remotion Studio, then `npm run render` to export. Use `npm run render`, not `npx remotion render`: it works around OneDrive locking the files in `public/`.
+
+**Open points:**
+- The "3 metres" to the car is an estimate from the footage, not a measurement.
+- Someone should **listen** to the whole video on speakers. The loudness was measured, but not checked by ear.
 
 ## What's in the film
 

@@ -121,6 +121,7 @@ Lite and Glasses share the same code. Only the source of depth changes.
 | [`backend/`](backend/) | Python FastAPI vision server (Gemini): scene context, hazard checks, spoken descriptions |
 | [`prototype/sound-lab.html`](prototype/sound-lab.html) | **Sound Lab**: open it in a browser with earbuds to hear the sound language in 3D, take an eyes-closed test, tune the sounds and export them to Swift |
 | [`docs/`](docs/) | Diagrams |
+| [`video/`](video/) | The pitch demo film and the narrated try-out video with Νίκος Αποστολίδης |
 
 ### iOS app: main modules (`ios/Compass/`)
 
