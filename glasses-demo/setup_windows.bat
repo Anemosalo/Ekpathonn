@@ -15,7 +15,7 @@ if not exist .venv\Scripts\python.exe (
 )
 .venv\Scripts\python -m pip install --upgrade pip
 .venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -c "import compass_glasses as c; s, e = c.make_session('auto'); print('Depth AI ready on', e)"
+.venv\Scripts\python -c "import compass_glasses as c; c.ensure_model('fast'); s, e = c.make_session('auto'); print('Depth AI ready on', e)"
 echo.
 echo Setup done. Plug in the webcam and double-click run.bat
 pause

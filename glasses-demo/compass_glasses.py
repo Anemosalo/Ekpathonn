@@ -386,13 +386,18 @@ def draw(frame, disp, close, target, text, info, show_depth):
 
     # top bar
     pad = int(24 * s)
-    panel(img, pad, pad, pad + int(520 * s), pad + int(64 * s), radius=int(20 * s))
+    iw = text.get(info, int(18 * s), DIM).shape[1]
+    info_x0 = W - pad - iw - int(36 * s)
+    wide = pad + int(520 * s) + int(12 * s) <= info_x0            # room for the subtitle? (not on a 4:3 camera)
+    title_w = text.get("Compass Glasses", int(26 * s), WHITE).shape[1]
+    panel(img, pad, pad, pad + (int(520 * s) if wide else int(52 * s) + title_w + int(22 * s)), pad + int(64 * s),
+          radius=int(20 * s))
     cv2.circle(img, (pad + int(30 * s), pad + int(32 * s)), int(9 * s),
                bgr(AMBER if target is not None else MINT), -1, cv2.LINE_AA)
     text.put(img, "Compass Glasses", pad + int(52 * s), pad + int(13 * s), int(26 * s), WHITE)
-    text.put(img, "prototype · webcam + laptop", pad + int(270 * s), pad + int(19 * s), int(20 * s), DIM)
-    iw = text.get(info, int(18 * s), DIM).shape[1]
-    panel(img, W - pad - iw - int(36 * s), pad, W - pad, pad + int(64 * s), radius=int(20 * s))
+    if wide:
+        text.put(img, "prototype · webcam + laptop", pad + int(270 * s), pad + int(19 * s), int(20 * s), DIM)
+    panel(img, info_x0, pad, W - pad, pad + int(64 * s), radius=int(20 * s))
     text.put(img, info, W - pad - int(18 * s), pad + int(21 * s), int(18 * s), DIM, anchor="rt")
 
     # status line
@@ -423,6 +428,14 @@ def draw(frame, disp, close, target, text, info, show_depth):
     text.put(img, "left", bx0, H - pad - int(32 * s), int(16 * s), DIM)
     text.put(img, "ahead", (bx0 + bx1) // 2, H - pad - int(32 * s), int(16 * s), DIM, anchor="mt")
     text.put(img, "right", bx1, H - pad - int(32 * s), int(16 * s), DIM, anchor="rt")
+    return img
+
+
+def camera_lost_screen(text, cam):
+    """Shown while the camera is gone: the sound is off and the keys still work."""
+    img = np.full((720, 1280, 3), bgr(INK), np.uint8)
+    text.put(img, f"Camera {cam} lost: reconnecting…", 640, 300, 40, AMBER, anchor="mt")
+    text.put(img, "Check the USB cable  ·  C: other camera  ·  Q: quit", 640, 370, 24, DIM, anchor="mt")
     return img
 
 
@@ -475,41 +488,49 @@ def main():
     target = None
     writer = None
     t_start = last = time.time()
-    last_depth_id = None
     fps_video = 30.0
+
+    retry_at = 0.0
 
     while True:
         ok, frame = cap.read()
-        if not ok:
-            if args.video:                                           # loop the test video
-                cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                continue
-            time.sleep(0.05)
+        if not ok and args.video:                                    # loop the test video
+            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
             continue
-        if frame.shape[0] != 720:
-            frame = cv2.resize(frame, (int(frame.shape[1] * 720 / frame.shape[0]), 720))
         now = time.time()
         dt, last = now - last, now
-        worker.submit(frame)
 
-        disp = worker.result()
-        close = slicer.close
-        if disp is not None:
-            if id(disp) != last_depth_id:
-                last_depth_id = id(disp)
-            close = slicer.update(disp, dt)
-            target = pick_target(close, target)
-        if target is not None:
-            centre = (N_SLICES - 1) / 2
-            beeper.set(True, close[target], (target - centre) / centre)
+        if ok:
+            if frame.shape[0] != 720:
+                frame = cv2.resize(frame, (int(frame.shape[1] * 720 / frame.shape[0]), 720))
+            worker.submit(frame)
+
+            disp = worker.result()
+            close = slicer.close
+            if disp is not None:
+                close = slicer.update(disp, dt)
+                target = pick_target(close, target)
+            if target is not None:
+                centre = (N_SLICES - 1) / 2
+                beeper.set(True, close[target], (target - centre) / centre)
+            else:
+                beeper.set(False, 0, 0)
+
+            fps_video = 0.9 * fps_video + 0.1 / max(1e-3, dt)
+            info = f"view {fps_video:4.1f} fps · depth {worker.fps:4.1f} fps · {engine}"
+            if beeper.muted:
+                info += " · muted"
+            img = draw(frame, disp, close, target, text, info, show_depth)
         else:
+            # camera lost (cable out?): go quiet, keep the window and keys working, and keep trying to reconnect
             beeper.set(False, 0, 0)
-
-        fps_video = 0.9 * fps_video + 0.1 / max(1e-3, dt)
-        info = f"view {fps_video:4.1f} fps · depth {worker.fps:4.1f} fps · {engine}"
-        if beeper.muted:
-            info += " · muted"
-        img = draw(frame, disp, close, target, text, info, show_depth)
+            target = None
+            if now - retry_at > 2.0:
+                retry_at = now
+                cap.release()
+                cap = open_capture(args, cam)
+            img = camera_lost_screen(text, cam)
+            time.sleep(0.03)
         cv2.imshow(win, img)
         if args.save:
             if writer is None:
@@ -533,12 +554,17 @@ def main():
             slicer.sensitivity = max(0.5, slicer.sensitivity - 0.1)
         elif key == ord("c") and not args.video:
             cap.release()
+            start = cam
             for step in range(1, 5):
                 cam = (cam + 1) % 5
                 cap = open_capture(args, cam)
                 if cap.isOpened() and cap.read()[0]:
                     print(f"Camera {cam}", flush=True)
                     break
+                cap.release()
+            else:                                                    # no other camera: back to the one we had
+                cam = start
+                cap = open_capture(args, cam)
         if cv2.getWindowProperty(win, cv2.WND_PROP_VISIBLE) < 1:
             break
         if args.seconds and now - t_start > args.seconds:
