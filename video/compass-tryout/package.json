@@ -11,19 +11,19 @@
   "dependencies": {
     "@huggingface/transformers": "4.2.0",
     "@mediabunny/server": "1.66.0",
-    "@react-three/fiber": "^9.4.0",
+    "@react-three/fiber": "9.4.0",
     "@remotion/captions": "4.0.547",
     "@remotion/cli": "4.0.547",
     "@remotion/google-fonts": "4.0.547",
     "@remotion/media": "4.0.547",
-    "@remotion/three": "^4.0.547",
+    "@remotion/three": "4.0.547",
     "@remotion/whisper-webgpu": "4.0.547",
-    "@types/three": "^0.181.0",
+    "@types/three": "0.181.0",
     "mediabunny": "1.66.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.547",
-    "three": "^0.181.2"
+    "three": "0.181.2"
   },
   "devDependencies": {
     "@remotion/eslint-config-flat": "4.0.547",
