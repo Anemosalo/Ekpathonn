@@ -8,9 +8,10 @@ The ΕΚΠΑthon demo video: **1:29.7**, played during the 3-minute pitch.
 | [STORYBOARD.md](STORYBOARD.md) | The four acts, shot by shot |
 | [GLASSES_BRIEF.md](GLASSES_BRIEF.md) | The brief for the exploded glasses animation (Act 2) |
 | [LOG.md](LOG.md) | How the Claude sessions talk to each other. **Read it, then append to it.** |
-| `hall/` | Act 1: the hall walk render (Blender) |
+| `hall/` | Act 1: the hall walk render (Blender): scripts and `compass_hall_short.mp4`, the cut used in the film. `hall/long/` holds the first, longer 27 s walk (`compass_hall.mp4`, with its own logo ending) and the scripts that made it. It isn't in the film. |
 | `glasses/` | Act 2: the glasses renders, source and `NOTES.md`, plus the iPhone bridge shot |
 | `act3/` | Act 3: the scripts that build the Nikos section: cuts, subtitles, hazard sounds and the live map |
+| `film/` | `assemble.py` joins the four acts into `compass_film.mp4` (dissolves, the iris into Act 3, the end card, the sound mix and loudness). Run `python3 assemble.py` in `film/`; it writes to `film/out/`. Act 3 isn't in the repo as a video (the Nikos footage stays private), so pass its render with `ACT3=/path/to/act3_live_map.mp4`. Needs ffmpeg and Python 3 with numpy, opencv-python and pillow. |
 | [compass-tryout.mp4](compass-tryout.mp4) | **The try-out video** (see below). 1080×1920 vertical, 42.3 s, about 59 MB |
 | `compass-tryout/` | The Remotion project that builds the try-out video |
 
