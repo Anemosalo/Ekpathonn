@@ -93,7 +93,7 @@ struct CameraHUDView: View {
                         descriptionCaptionCard
                     }
                     if isFullscreen && engine.mode != .testTone {
-                        describeButtonRow
+                        TalkButton(engine: engine, style: .overlay)
                     }
                     lidarSliceStrip
                         .accessibilityHidden(true)
@@ -665,15 +665,23 @@ struct CameraHUDView: View {
 
     private var descriptionCaptionCard: some View {
         HStack(spacing: 8) {
-            Image(systemName: engine.isDescribing ? "sparkles" : "waveform")
+            Image(systemName: engine.isListening ? "mic.fill" : (engine.isDescribing ? "sparkles" : "waveform"))
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.cyan)
                 .accessibilityHidden(true)
-            Text(engine.lastDescription)
-                .font(.subheadline)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 3) {
+                if !engine.lastHeard.isEmpty {
+                    Text("«\(engine.lastHeard)»")
+                        .font(.caption.italic())
+                        .foregroundStyle(.white.opacity(0.7))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(engine.lastDescription)
+                    .font(.subheadline)
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
@@ -685,49 +693,6 @@ struct CameraHUDView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .combine)
-    }
-
-    private var describeButtonRow: some View {
-        HStack {
-            Spacer()
-            Button {
-                engine.describeWhatISee()
-            } label: {
-                HStack(spacing: 8) {
-                    if engine.isDescribing {
-                        ProgressView()
-                            .tint(.white)
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: engine.isSpeakingDescription ? "stop.fill" : "eye.fill")
-                            .font(.subheadline.weight(.bold))
-                            .accessibilityHidden(true)
-                    }
-                    Text(describeButtonLabel)
-                        .font(.subheadline.weight(.bold))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .background(engine.isSpeakingDescription ? Color.red.opacity(0.92) : Color.blue.opacity(0.92))
-                .overlay(Capsule().stroke(Color.white.opacity(0.22), lineWidth: 1))
-                .clipShape(Capsule())
-                .contentShape(Capsule())
-                .shadow(radius: 4)
-            }
-            .buttonStyle(.plain)
-            .disabled(engine.isDescribing)
-        }
-    }
-
-    private var describeButtonLabel: String {
-        if engine.isDescribing {
-            return engine.calloutLanguage == .greek ? "Κοιτάζω…" : "Looking…"
-        }
-        if engine.isSpeakingDescription {
-            return engine.calloutLanguage == .greek ? "Σταμάτα" : "Stop"
-        }
-        return engine.calloutLanguage == .greek ? "Τι βλέπω;" : "What am I looking at?"
     }
 
     private var lidarSliceStrip: some View {

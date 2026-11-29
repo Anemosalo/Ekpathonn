@@ -895,6 +895,168 @@ async def describe_scene(req: DescribeRequest) -> DescribeResponse:
     return DescribeResponse(text=text, latency_ms=elapsed, model=DESCRIBE_MODEL)
 
 
+
+# ---------------------------------------------------------------------------
+# /ask — push-to-talk conversation ("Is there anything in front of me?", "Where are the stairs?")
+# ---------------------------------------------------------------------------
+# The user holds the talk button and speaks; the phone sends the recording (16 kHz mono WAV), one upright camera
+# frame taken when the button is released, the LiDAR readings and the last few turns. One Gemini call hears the
+# question, looks at the frame and answers. Only the person holding the button is meant to be heard, so the model
+# is told to ignore background voices and to say when it did not catch a question.
+
+# flash hears Greek questions much better than flash-lite (tested); on a rate limit the same request goes to the fallback.
+ASK_MODEL = os.getenv("ASK_MODEL", "gemini-3.5-flash").strip() or "gemini-3.5-flash"
+ASK_FALLBACK_MODEL = os.getenv("ASK_FALLBACK_MODEL", DESCRIBE_MODEL).strip() or DESCRIBE_MODEL
+ASK_HISTORY_TURNS = 4
+
+ASK_SYSTEM = (
+    "You are Compass, a voice assistant for a blind person who walks with a white cane. They press and hold a button, "
+    "ask you something out loud, and let go. You receive their recording, ONE photo from their phone camera "
+    "(held at chest height, facing the way they face), the phone's LiDAR readings, and the last few turns of the conversation.\n"
+    "1. HEARD: first listen to the whole recording and write down, word for word, the question of the person speaking to you: the nearest, clearest voice. Ignore background "
+    "voices, other conversations, traffic and the app's own beeps. If there is no clear question, set understood=false "
+    "and leave heard empty. If they only say hello or thanks, answer briefly and kindly.\n"
+    "2. ANSWER: answer only from what is visible in the photo and the LiDAR readings. Never invent things you cannot see.\n"
+    "- WHERE something is: say the side from THEIR point of view (straight ahead, slightly left, on the left, slightly right, "
+    "on the right) and a rough distance in metres. Use the LiDAR distance when a reading matches the thing; otherwise say "
+    "'about'. The photo's left edge is about {half_fov} degrees to their left, the right edge {half_fov} degrees to their right.\n"
+    "- If the thing is not in the photo, say so plainly, and suggest turning slowly and asking again. "
+    "Never say it is not there at all: the camera sees only a narrow view.\n"
+    "- Read signs, labels, door numbers and screens when asked.\n"
+    "- Never say a path is safe or clear to walk, and never give a route (no 'walk ten steps and turn'). "
+    "You may say where things are. If something is close in front (under about 1.5 m), mention it first.\n"
+    "- If you are not sure, say you are not sure.\n"
+    "3. STYLE: {language_rule} One or two short spoken sentences, at most 30 words. Plain text for speech: "
+    "no markdown, lists, emoji or symbols. Say numbers as a listener needs them ('two metres', 'about one metre')."
+)
+_ASK_LANG_RULE = {
+    "el": "Answer in natural, simple Greek (the user speaks Greek), whatever language the question is in, "
+          "unless they clearly speak another language: then answer in theirs.",
+    "en": "Answer in simple English, unless they clearly speak another language: then answer in theirs.",
+}
+
+
+class AskTurn(BaseModel):
+    question: str = Field(max_length=400)
+    answer: str = Field(max_length=600)
+
+
+class AskRequest(BaseModel):
+    image_jpeg_b64: str
+    audio_wav_b64: Optional[str] = None
+    question: Optional[str] = Field(default=None, max_length=400)
+    language: Literal["el", "en"] = "el"
+    hfov_deg: float = Field(default=60.0, ge=20.0, le=120.0)
+    hazards: list[LidarHazardInput] = Field(default_factory=list)
+    history: list[AskTurn] = Field(default_factory=list)
+
+
+class AskAnswer(BaseModel):
+    heard: str = Field(description="Word-for-word transcript of what the user said to you, in the language they spoke "
+                                   "(Greek in Greek letters); empty if there is no clear speech for the assistant")
+    understood: bool = Field(description="False when the recording holds no clear question for the assistant")
+    answer: str = Field(description="The spoken answer, 1-2 short sentences, max 30 words")
+
+
+class AskResponse(AskAnswer):
+    latency_ms: int
+    model: str
+
+
+def _side_words(angle_deg: float) -> str:
+    a = angle_deg
+    if abs(a) < 8:
+        return "straight ahead"
+    side = "right" if a > 0 else "left"
+    return f"slightly {side}" if abs(a) < 25 else f"on the {side}"
+
+
+@app.post("/ask", response_model=AskResponse)
+async def ask(req: AskRequest) -> AskResponse:
+    """Push-to-talk question about what is around the user (recorded voice or typed text + one camera frame)."""
+    t0 = time.perf_counter()
+    image_bytes = _decode_jpeg(req.image_jpeg_b64, max_bytes=4_000_000)
+    audio_bytes: Optional[bytes] = None
+    if req.audio_wav_b64:
+        try:
+            audio_bytes = base64.b64decode(req.audio_wav_b64, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid base64 audio: {exc}") from exc
+        if len(audio_bytes) < 1000 or len(audio_bytes) > 3_000_000:
+            raise HTTPException(status_code=400, detail="Unexpected audio size")
+    typed = (req.question or "").strip()
+    if audio_bytes is None and not typed:
+        raise HTTPException(status_code=400, detail="Send audio_wav_b64 or question")
+
+    nearest = sorted(req.hazards, key=lambda h: h.distance_m)[:6]
+    lidar = (
+        "; ".join(
+            f"{h.type} {h.distance_m:.1f} m, {_side_words(h.angle_deg)} ({h.angle_deg:+.0f} deg)"
+            + (" (remembered, now out of view)" if h.remembered else "")
+            for h in nearest
+        )
+        if nearest
+        else "nothing within 2.6 m"
+    )
+    history = "\n".join(f"User: {t.question}\nCompass: {t.answer}" for t in req.history[-ASK_HISTORY_TURNS:])
+    context = (
+        (f"Earlier in this conversation:\n{history}\n\n" if history else "")
+        + f"LiDAR readings now (+ = right of the user): {lidar}.\n"
+        + (f"The user typed: {typed}\n" if typed else "The user's question is in the recording.\n")
+    )
+    contents: list[Any] = [types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg")]
+    if audio_bytes is not None:
+        contents.append(types.Part.from_bytes(data=audio_bytes, mime_type="audio/wav"))
+    contents.append(context)
+
+    async def run(model: str) -> AskAnswer:
+        config = types.GenerateContentConfig(
+            system_instruction=ASK_SYSTEM.format(half_fov=int(round(req.hfov_deg / 2)),
+                                                 language_rule=_ASK_LANG_RULE[req.language]),
+            response_mime_type="application/json",
+            response_schema=AskAnswer,
+            temperature=0.2,
+            max_output_tokens=400,
+            thinking_config=_build_thinking_config(model),
+        )
+        response = await get_gen_client().aio.models.generate_content(model=model, contents=contents, config=config)
+        if response.parsed is not None:
+            return response.parsed if isinstance(response.parsed, AskAnswer) else AskAnswer.model_validate(response.parsed)
+        if response.text:
+            return AskAnswer.model_validate_json(response.text)
+        raise ValueError("Empty response from Gemini")
+
+    used = ASK_MODEL
+    try:
+        try:
+            out = await run(ASK_MODEL)
+        except Exception as exc:
+            if not _is_rate_limit_error(exc) or ASK_FALLBACK_MODEL == ASK_MODEL:
+                raise
+            print(f"[ask] {ASK_MODEL} rate-limited, falling back to {ASK_FALLBACK_MODEL}", flush=True)
+            used = ASK_FALLBACK_MODEL
+            out = await run(ASK_FALLBACK_MODEL)
+    except Exception as exc:
+        elapsed = int((time.perf_counter() - t0) * 1000)
+        msg = str(exc)
+        print(f"[ask] ERROR ({elapsed} ms): {msg}", flush=True)
+        if _is_rate_limit_error(exc):
+            wait_s = int(math.ceil(_parse_retry_seconds(exc)))
+            raise HTTPException(status_code=429, detail=f"Gemini rate limit — try again in {wait_s}s",
+                                headers={"Retry-After": str(wait_s)}) from exc
+        raise HTTPException(status_code=502, detail=f"Ask failed: {msg}") from exc
+
+    out.heard = out.heard.strip()
+    out.answer = re.sub(r"[*_#`]+", "", out.answer).strip()
+    if not out.understood or not out.answer:
+        out.understood = False
+        out.answer = ("Δεν άκουσα καθαρά την ερώτηση. Κράτα πατημένο το κουμπί και ρώτα ξανά."
+                      if req.language == "el" else "I didn't catch the question. Hold the button and ask again.")
+    elapsed = int((time.perf_counter() - t0) * 1000)
+    print(f"[ask] {elapsed:4d}ms {used} ({req.language}) | Q: {out.heard or '-'} | A: {out.answer}", flush=True)
+    return AskResponse(**out.model_dump(), latency_ms=elapsed, model=used)
+
+
 if __name__ == "__main__":
     import uvicorn
 

@@ -243,6 +243,49 @@ struct DescribeRequestPayload: Codable {
     }
 }
 
+/// One earlier question and answer, so follow-ups ("and what colour is it?") make sense.
+struct AskTurnPayload: Codable {
+    let question: String
+    let answer: String
+}
+
+/// POST /ask: push-to-talk question (recorded voice) about the current camera frame.
+struct AskRequestPayload: Codable {
+    let imageJpegB64: String
+    let audioWavB64: String?
+    let question: String?
+    let language: String
+    let hfovDeg: Float
+    let hazards: [ContextHazardPayload]
+    let history: [AskTurnPayload]
+
+    enum CodingKeys: String, CodingKey {
+        case imageJpegB64 = "image_jpeg_b64"
+        case audioWavB64 = "audio_wav_b64"
+        case question
+        case language
+        case hfovDeg = "hfov_deg"
+        case hazards
+        case history
+    }
+}
+
+struct AskResponsePayload: Codable {
+    let heard: String
+    let understood: Bool
+    let answer: String
+    let latencyMs: Int
+    let model: String
+
+    enum CodingKeys: String, CodingKey {
+        case heard
+        case understood
+        case answer
+        case latencyMs = "latency_ms"
+        case model
+    }
+}
+
 struct DescribeResponsePayload: Codable {
     let text: String
     let latencyMs: Int

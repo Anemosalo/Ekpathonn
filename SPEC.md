@@ -36,7 +36,7 @@ Compass works alongside the white cane. It does not replace it.
 - The sound comes from the hazard's direction.
 - The closer you get, the louder, brighter and faster it gets: drops repeat faster, and the hum swells faster and turns into quick taps within about 0.7 m.
 - **Silent by default:** only what is in your path and getting closer, what is new, and drops. One hazard sound at a time, the most urgent: a drop wins, unless an object is less than 1 m away in your path and the drop is off to the side. Spoken warnings for steps and stairs play on top.
-- **On request:** a quick scan of everything around, mute, and "τι είναι αυτό;" for the AI. The AI says what something is; it never gives directions.
+- **On request:** a quick scan of everything around, mute, and **Ask Compass**: hold a button, ask out loud ("Πού είναι η σκάλα;"), let go, and the AI answers. A quick tap gives "τι είναι αυτό;". The mic listens only while the button is held. On the glasses the button sits on top of the right arm. The AI says what is there and where (side, rough distance); it never says a path is safe and never gives a route.
 - Open-ear audio, so the user still hears traffic and voices.
 - Hazard sounds work offline. Only the AI needs a connection.
 

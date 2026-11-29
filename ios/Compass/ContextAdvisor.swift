@@ -310,6 +310,79 @@ final class ContextAdvisor {
         }
     }
 
+    /// Push-to-talk question (POST /ask): the recorded question, one upright 768 px frame taken now,
+    /// the LiDAR readings and the last few turns. The backend hears the question and answers it in one call.
+    func ask(
+        frame: ARFrame,
+        audioWAV: Data?,
+        typedQuestion: String? = nil,
+        hazards: [Hazard],
+        language: CalloutLanguage,
+        history: [AskTurnPayload],
+        completion: @escaping (Result<AskResponsePayload, Error>) -> Void
+    ) {
+        func fail(_ code: Int, _ message: String) {
+            DispatchQueue.main.async {
+                completion(.failure(NSError(domain: "Compass", code: code,
+                                            userInfo: [NSLocalizedDescriptionKey: message])))
+            }
+        }
+        guard let endpoint = makeURL(path: "/ask") else { return fail(-1, "Server URL is not set") }
+
+        let pixelBuffer = frame.capturedImage
+        let (orientation, hfov) = uprightOrientationAndHFOV(camera: frame.camera)
+        let hazardPayloads = hazards.prefix(6).map { h in
+            ContextHazardPayload(
+                angleDeg: h.angle * 180 / .pi,
+                distanceM: h.distance,
+                type: h.isStepUp ? "step up" : h.type.label.lowercased(),
+                remembered: h.remembered
+            )
+        }
+
+        encodeQueue.async { [weak self] in
+            guard let self = self else { return }
+            guard let jpegData = self.encodeJPEG(pixelBuffer: pixelBuffer, orientation: orientation,
+                                                 maxDim: 768, quality: 0.72) else {
+                return fail(-2, "Could not encode camera frame")
+            }
+            let payload = AskRequestPayload(
+                imageJpegB64: jpegData.base64EncodedString(),
+                audioWavB64: audioWAV?.base64EncodedString(),
+                question: typedQuestion,
+                language: language.rawValue,
+                hfovDeg: min(120, max(20, hfov * 180 / .pi)),
+                hazards: Array(hazardPayloads),
+                history: history
+            )
+            guard let body = try? JSONEncoder().encode(payload) else { return fail(-3, "Request encoding failed") }
+
+            var request = URLRequest(url: endpoint)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 15.0
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+
+            URLSession.shared.dataTask(with: request) { data, response, error in
+                if let error = error {
+                    DispatchQueue.main.async { completion(.failure(error)) }
+                    return
+                }
+                guard let http = response as? HTTPURLResponse else { return fail(-4, "No response from server") }
+                guard (200..<300).contains(http.statusCode), let data = data else {
+                    let detail = data.flatMap { String(data: $0, encoding: .utf8) } ?? "HTTP \(http.statusCode)"
+                    return fail(http.statusCode, String(detail.prefix(140)))
+                }
+                do {
+                    let decoded = try JSONDecoder().decode(AskResponsePayload.self, from: data)
+                    DispatchQueue.main.async { completion(.success(decoded)) }
+                } catch {
+                    DispatchQueue.main.async { completion(.failure(error)) }
+                }
+            }.resume()
+        }
+    }
+
     // MARK: - Private
 
     private func handleResponse(

@@ -61,9 +61,7 @@ final class SpatialAudio {
     func start() throws {
         wantsRunning = true
         if engine.isRunning { return }
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-        try session.setActive(true)
+        try CompassAudioSession.activate()
         if !configured {
             configure()
             configured = true

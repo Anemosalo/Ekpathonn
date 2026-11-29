@@ -30,6 +30,8 @@ struct ContentView: View {
             }
             .navigationTitle("Compass")
         }
+        // VoiceOver magic tap (two-finger double-tap): start / send a spoken question from anywhere.
+        .accessibilityAction(.magicTap) { engine.toggleTalk() }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             engine.start()
@@ -46,6 +48,7 @@ struct ContentView: View {
                 }
                 .ignoresSafeArea(edges: .bottom)
             }
+            .accessibilityAction(.magicTap) { engine.toggleTalk() }
         }
     }
 
@@ -105,28 +108,13 @@ struct ContentView: View {
 
     private var askCompassSection: some View {
         Section {
-            Button {
-                engine.describeWhatISee()
-            } label: {
-                HStack {
-                    if engine.isDescribing {
-                        ProgressView()
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName: engine.isSpeakingDescription ? "stop.circle.fill" : "eye.fill")
-                            .accessibilityHidden(true)
-                    }
-                    Text(describeActionTitle)
-                        .fontWeight(.semibold)
-                    Spacer()
-                    Text(engine.calloutLanguage.displayName)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .foregroundStyle(engine.isSpeakingDescription ? .red : .accentColor)
-            }
-            .disabled(engine.isDescribing)
+            TalkButton(engine: engine, style: .row)
 
+            if !engine.lastHeard.isEmpty {
+                Text("«\(engine.lastHeard)»")
+                    .font(.subheadline.italic())
+                    .foregroundStyle(.secondary)
+            }
             if !engine.lastDescription.isEmpty {
                 Text(engine.lastDescription)
                     .font(.subheadline)
@@ -134,17 +122,11 @@ struct ContentView: View {
             }
         } header: {
             Text("Ask Compass")
+        } footer: {
+            Text(engine.calloutLanguage == .greek
+                 ? "Κράτα πατημένο, ρώτα (π.χ. «Πού είναι η σκάλα;», «Υπάρχει κάτι μπροστά μου;») και άφησε. Ακούγεται μόνο όσο κρατάς το κουμπί. Με VoiceOver: διπλό άγγιγμα με δύο δάχτυλα οπουδήποτε."
+                 : "Hold, ask (e.g. “Where are the stairs?”, “Is there anything in front of me?”) and let go. The mic only listens while you hold. With VoiceOver: two-finger double-tap anywhere.")
         }
-    }
-
-    private var describeActionTitle: String {
-        if engine.isDescribing {
-            return engine.calloutLanguage == .greek ? "Κοιτάζω…" : "Looking…"
-        }
-        if engine.isSpeakingDescription {
-            return engine.calloutLanguage == .greek ? "Σταμάτα" : "Stop"
-        }
-        return engine.calloutLanguage == .greek ? "Τι βλέπω;" : "What am I looking at?"
     }
 
     // MARK: - Test tone (Test tone mode only)
