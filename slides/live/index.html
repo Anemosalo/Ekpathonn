@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compass · Ζωντανοί υπότιτλοι</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Ζωντανοί υπότιτλοι της παρουσίασης του Compass. Live captions of the Compass pitch.">
+<style>
+  :root {
+    --bg: #050607; --fg: #ffffff; --dim: #c8c8c8; --rule: #2a2b2c; --accent: #3ee6a8;
+    --size: 28px;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #ffffff; --fg: #050607; --dim: #45474a; --rule: #d8d9da; --accent: #0a7a52;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header, footer {
+    padding: 12px max(16px, env(safe-area-inset-left)) 12px max(16px, env(safe-area-inset-right));
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  header { border-bottom: 1px solid var(--rule); }
+  footer { border-top: 1px solid var(--rule); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  h1 { font-size: 17px; margin: 0; font-weight: 700; }
+  h1 span { color: var(--dim); font-weight: 400; }
+  #status { margin-left: auto; font-size: 15px; color: var(--dim); }
+  #status.live { color: var(--accent); font-weight: 700; }
+  main {
+    flex: 1; overflow-y: auto; padding: 16px max(16px, env(safe-area-inset-left)) 24px;
+    font-size: var(--size); line-height: 1.4; overscroll-behavior: contain;
+  }
+  main p { margin: 0 0 0.5em; max-width: 40em; }
+  #interim { color: var(--dim); }
+  #empty { color: var(--dim); font-size: 20px; }
+  button, a.button {
+    font: inherit; font-size: 16px; color: var(--fg); background: transparent;
+    border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; min-height: 44px; min-width: 44px;
+    text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+  }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #jump {
+    position: fixed; right: 16px; bottom: 88px; background: var(--fg); color: var(--bg); border: 0; font-weight: 700;
+  }
+  footer a:not(.button) { color: var(--fg); font-size: 15px; }
+  .spacer { flex: 1; }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Compass <span>· Ζωντανοί υπότιτλοι · Live captions</span></h1>
+  <div id="status" role="status">Σύνδεση… · Connecting…</div>
+</header>
+
+<main id="scroller">
+  <p id="empty">Περιμένουμε να ξεκινήσει η ομιλία. Το κείμενο θα εμφανιστεί εδώ μόλις μιλήσουμε.<br>
+  Waiting for the pitch to start. The text appears here as we speak.</p>
+  <div id="captions" role="log" aria-live="polite" aria-relevant="additions" aria-label="Υπότιτλοι"></div>
+  <p id="interim" aria-hidden="true"></p>
+</main>
+
+<button id="jump" hidden>Νέο κείμενο ↓</button>
+
+<footer>
+  <button id="smaller" aria-label="Μικρότερα γράμματα">A−</button>
+  <button id="bigger" aria-label="Μεγαλύτερα γράμματα">A+</button>
+  <button id="theme">Φωτεινό</button>
+  <span class="spacer"></span>
+  <a href="https://github.com/Anemosalo/Ekpathonn/blob/main/slides/TRANSCRIPT.md">Το κείμενο της ομιλίας · Script</a>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"
+  integrity="sha384-ilRYg/zm2XqUafLvBoGVk40UfNRnvUkYMy+e/JPo4YgsFR6X9Q3jYEkqFQXquX4r" crossorigin="anonymous"></script>
+<script src="relay.js"></script>
+<script>
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var scroller = document.getElementById("scroller");
+  var captions = document.getElementById("captions");
+  var interimEl = document.getElementById("interim");
+  var emptyEl = document.getElementById("empty");
+  var statusEl = document.getElementById("status");
+  var jump = document.getElementById("jump");
+
+  // ---- Reader settings, kept on this phone only ----
+  var size = Number(localStorage.getItem("compass-size")) || 28;
+  var theme = localStorage.getItem("compass-theme") || "dark";
+  function applySettings() {
+    root.style.setProperty("--size", size + "px");
+    root.dataset.theme = theme;
+    document.getElementById("theme").textContent = theme === "dark" ? "Φωτεινό" : "Σκοτεινό";
+    localStorage.setItem("compass-size", size);
+    localStorage.setItem("compass-theme", theme);
+  }
+  document.getElementById("smaller").onclick = function () { size = Math.max(18, size - 4); applySettings(); };
+  document.getElementById("bigger").onclick = function () { size = Math.min(64, size + 4); applySettings(); };
+  document.getElementById("theme").onclick = function () { theme = theme === "dark" ? "light" : "dark"; applySettings(); };
+  applySettings();
+
+  // ---- Follow the newest text, unless the reader scrolled up ----
+  function atBottom() { return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80; }
+  var follow = true;
+  scroller.addEventListener("scroll", function () {
+    follow = atBottom();
+    if (follow) jump.hidden = true;
+  });
+  jump.onclick = function () { follow = true; jump.hidden = true; scroller.scrollTop = scroller.scrollHeight; };
+  function afterChange() {
+    if (follow) scroller.scrollTop = scroller.scrollHeight;
+    else jump.hidden = false;
+  }
+
+  // ---- Keep the screen on while reading, where the phone allows it ----
+  function keepAwake() {
+    if (navigator.wakeLock && document.visibilityState === "visible") {
+      navigator.wakeLock.request("screen").catch(function () {});
+    }
+  }
+  document.addEventListener("visibilitychange", keepAwake);
+  document.addEventListener("click", keepAwake, { once: true });
+  keepAwake();
+
+  // ---- Captions ----
+  var session = { id: null, seq: -1, t: 0 };
+  var lastLine = -1;
+  var live = false;
+  var lastMessageAt = 0;
+  var brokersUp = 0;
+
+  function setStatus() {
+    var text, isLive = false;
+    if (brokersUp === 0) text = lastMessageAt ? "Χάθηκε η σύνδεση, ξαναδοκιμάζουμε… · Reconnecting…" : "Σύνδεση… · Connecting…";
+    else if (!session.id) text = "Περιμένουμε την ομιλία · Waiting";
+    else if (live && Date.now() - lastMessageAt > 30000) text = "Δεν έρχεται κείμενο τώρα · No text right now";
+    else if (live) { text = "Ζωντανά · Live"; isLive = true; }
+    else text = "Η ομιλία σταμάτησε · Stopped";
+    statusEl.textContent = text;
+    statusEl.classList.toggle("live", isLive);
+  }
+  setInterval(setStatus, 5000);
+
+  function onMessage(raw) {
+    var m = CompassRelay.parse(raw);
+    if (!m) return;
+    if (m.id === session.id) {
+      if (m.seq <= session.seq) return;        // the same message from another broker, or an older one
+    } else {
+      if (m.t < session.t) return;             // an older session
+      captions.textContent = "";               // a new session: start a clean page
+      lastLine = -1;
+    }
+    session = { id: m.id, seq: m.seq, t: m.t };
+    live = m.live;
+    lastMessageAt = Date.now();
+
+    m.lines.forEach(function (l) {
+      if (l.i <= lastLine) return;
+      var p = document.createElement("p");
+      p.textContent = l.text;
+      captions.appendChild(p);
+      lastLine = l.i;
+    });
+    while (captions.childElementCount > 300) captions.removeChild(captions.firstElementChild);
+    interimEl.textContent = m.interim;
+    emptyEl.hidden = captions.childElementCount > 0 || m.interim !== "";
+    setStatus();
+    afterChange();
+  }
+
+  if (!window.mqtt) {
+    statusEl.textContent = "Δεν φόρτωσε · Couldn't load";
+    emptyEl.textContent = "Η σελίδα δεν μπόρεσε να συνδεθεί. Διαβάστε το κείμενο της ομιλίας από τον σύνδεσμο κάτω. · The page couldn't connect. Read the script from the link below.";
+    return;
+  }
+  CompassRelay.connect(function (up) { brokersUp = up; setStatus(); }, onMessage);
+})();
+</script>
+</body>
+</html>
