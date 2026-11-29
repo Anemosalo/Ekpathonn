@@ -829,7 +829,7 @@ export const MyComponent: React.FC<Props> = () => {
                 confidence: null,
               },
               {
-                text: " ποτέ",
+                text: " πότε",
                 startMs: 15040,
                 endMs: 15440,
                 timestampMs: 15240,
