@@ -201,6 +201,10 @@ final class CompassEngine: ObservableObject {
     @Published private(set) var lastDescription: String = ""
     @Published private(set) var lastDescriptionMeta: String = ""
     @Published private(set) var showDescriptionCaption: Bool = false
+    /// Push-to-talk: true while the talk button is held and the microphone records the question.
+    @Published private(set) var isListening: Bool = false
+    /// What the AI heard the user ask last (shown above the answer on the caption card).
+    @Published private(set) var lastHeard: String = ""
     /// Live mode: ask the small center-focused vision model for dynamic scene & object context.
     @Published var aiContextEnabled = true { didSet { aiContextToggled() } }
     /// On = ~1.8 s active / 4.5 s idle (fits gemini-decision-1 Free Tier & Paid Tier).
@@ -248,6 +252,15 @@ final class CompassEngine: ObservableObject {
     private let calloutPlayer = VoiceCalloutPlayer()
     private var bannerClearWorkItem: DispatchWorkItem? = nil
     private var captionClearWorkItem: DispatchWorkItem? = nil
+    private let questionRecorder = VoiceQuestionRecorder()
+    private var talkStartedAt: CFTimeInterval = 0
+    /// Started by a VoiceOver double-tap or the magic tap: ends on the next one, never treated as a quick tap.
+    private var talkIsToggle = false
+    /// This press started by cutting off a spoken answer: a quick tap then only stops it.
+    private var pressInterruptedSpeech = false
+    private let haptics = TalkHaptics()
+    private var talkAutoSend: DispatchWorkItem? = nil
+    private var talkHistory: [(question: String, answer: String, at: Date)] = []
     private var lastSeenHazards: [Hazard] = []
     private var pathVoiceID: Int? = nil
     private var timer: Timer?
@@ -280,6 +293,7 @@ final class CompassEngine: ObservableObject {
             self?.audio.setDucked(speaking)
         }
         calloutPlayer.preload()
+        haptics.prepare()
 
         // Poll 30 times a second (drives Test tone tap clock even without LiDAR, and keeps head tracking responsive).
         let t = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
@@ -325,6 +339,7 @@ final class CompassEngine: ObservableObject {
         audioStarted = false
         calloutPlayer.stop()
         calloutPlanner.reset()
+        stopListening(send: false)
         if activeCalloutBanner != nil { activeCalloutBanner = nil }
         if isDescribing { isDescribing = false }
         if isSpeakingDescription { isSpeakingDescription = false }
@@ -367,9 +382,7 @@ final class CompassEngine: ObservableObject {
 
     /// Plays one bundled pre-recorded voice callout immediately so the user can test volume & language.
     func previewCallout(_ kind: CalloutKind) {
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-        try? session.setActive(true)
+        try? CompassAudioSession.activate()
         speakCallout(kind, interruptDescription: true)
     }
 
@@ -377,15 +390,20 @@ final class CompassEngine: ObservableObject {
     /// to POST /describe and speaks a concise 1–2 sentence description in Greek or English (no turn directions).
     /// Tapping while speaking stops playback immediately.
     func describeWhatISee() {
+        describeWhatISee(haptic: true)
+    }
+
+    private func describeWhatISee(haptic: Bool) {
         if isSpeakingDescription {
             calloutPlayer.stop()
             isSpeakingDescription = false
             showDescriptionCaption = false
             return
         }
-        guard !isDescribing else { return }
+        guard !isDescribing, !isListening else { return }
 
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        if haptic { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+        lastHeard = ""
         guard let frame = session.currentFrame else {
             let msg = calloutLanguage == .greek
                 ? "Η κάμερα δεν είναι ακόμη έτοιμη."
@@ -412,6 +430,181 @@ final class CompassEngine: ObservableObject {
             case .failure(let error):
                 let fallback = self.offlineLidarDescription(hazards: hazardsSnapshot, language: lang)
                 self.presentDescription(fallback, meta: "Offline fallback (\(error.localizedDescription))")
+            }
+        }
+    }
+
+    // MARK: - Push-to-talk ("Ask Compass")
+    //
+    // Hold the talk button, ask out loud, let go. Only what is said while the button is held is recorded, so
+    // other people talking nearby can't trigger it (the backend is also told to ignore background voices).
+    // A quick tap (under 0.35 s) keeps the old one-tap "What am I looking at?". On Compass Glasses the same
+    // flow runs from a button on top of the right arm.
+
+    /// The finger went down on the talk button.
+    func talkPressBegan() {
+        haptics.pressed()
+        talkIsToggle = false
+        pressInterruptedSpeech = isSpeakingDescription
+        beginListening()
+    }
+
+    /// The finger came up: a quick tap describes the view, a hold sends the question.
+    func talkPressEnded() {
+        guard isListening, !talkIsToggle else { return }
+        if CACurrentMediaTime() - talkStartedAt < 0.35 {
+            stopListening(send: false)
+            if !pressInterruptedSpeech { describeWhatISee(haptic: false) }
+        } else {
+            stopListening(send: true)
+        }
+    }
+
+    /// VoiceOver double-tap and the two-finger magic tap: first one starts listening, the next one sends.
+    func toggleTalk() {
+        if isListening {
+            stopListening(send: true)
+        } else {
+            haptics.pressed()
+            talkIsToggle = true
+            beginListening()
+        }
+    }
+
+    private func beginListening() {
+        // Speaking over the answer stops it, like interrupting a person.
+        if isSpeakingDescription {
+            calloutPlayer.stop()
+            isSpeakingDescription = false
+        }
+        guard !isListening, !isDescribing else { return }
+
+        if VoiceQuestionRecorder.permissionDenied {
+            presentDescription(calloutLanguage == .greek
+                ? "Το μικρόφωνο είναι κλειστό για το Compass. Άνοιξέ το στις Ρυθμίσεις, στο Compass."
+                : "The microphone is off for Compass. Turn it on in Settings, Compass.",
+                meta: "Microphone denied")
+            haptics.problem()
+            return
+        }
+        if VoiceQuestionRecorder.permissionGranted {
+            startRecordingQuestion()
+            return
+        }
+        // First use: the permission alert takes the touch, so don't start recording behind it.
+        VoiceQuestionRecorder.requestPermission { [weak self] granted in
+            guard let self = self, granted else { return }
+            self.presentDescription(self.calloutLanguage == .greek
+                ? "Το μικρόφωνο είναι έτοιμο. Κράτα πατημένο το κουμπί και ρώτα."
+                : "The microphone is ready. Hold the button and ask.",
+                meta: "Microphone allowed")
+        }
+    }
+
+    private func startRecordingQuestion() {
+        guard !isListening, !isDescribing else { return }
+        do {
+            try questionRecorder.start()
+        } catch {
+            presentDescription(calloutLanguage == .greek
+                ? "Το μικρόφωνο δεν ξεκίνησε. Δοκίμασε ξανά."
+                : "The microphone didn't start. Try again.",
+                meta: "Mic error (\(error.localizedDescription))")
+            haptics.problem()
+            return
+        }
+        talkStartedAt = CACurrentMediaTime()
+        isListening = true
+        lastHeard = ""
+        captionClearWorkItem?.cancel()
+        showDescriptionCaption = true
+        lastDescription = calloutLanguage == .greek ? "Σε ακούω…" : "Listening…"
+        lastDescriptionMeta = ""
+        haptics.startListening(maxDuration: VoiceQuestionRecorder.maxDuration)
+
+        talkAutoSend?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, self.isListening else { return }
+            self.stopListening(send: true)
+        }
+        talkAutoSend = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + VoiceQuestionRecorder.maxDuration, execute: work)
+    }
+
+    private func stopListening(send: Bool) {
+        talkAutoSend?.cancel()
+        talkAutoSend = nil
+        talkIsToggle = false
+        guard isListening else { return }
+        isListening = false
+        haptics.stopListening()
+        guard send else {
+            questionRecorder.stopAndDiscard()
+            showDescriptionCaption = false
+            return
+        }
+        guard let recording = questionRecorder.finish(), recording.duration >= 0.3 else {
+            haptics.problem()
+            presentDescription(calloutLanguage == .greek
+                ? "Δεν σε άκουσα. Κράτα πατημένο το κουμπί όσο μιλάς."
+                : "I didn't hear you. Keep holding the button while you speak.",
+                meta: "Too short")
+            return
+        }
+        // Nobody spoke into the phone (only a hum or far-away voices): don't send it.
+        guard recording.peakPower > -42 else {
+            haptics.problem()
+            presentDescription(calloutLanguage == .greek
+                ? "Δεν σε άκουσα. Μίλα πιο κοντά στο τηλέφωνο."
+                : "I didn't hear you. Speak closer to the phone.",
+                meta: String(format: "Too quiet (%.0f dB)", recording.peakPower))
+            return
+        }
+        haptics.sent()
+        sendQuestion(recording)
+    }
+
+    private func sendQuestion(_ recording: VoiceQuestionRecorder.Recording) {
+        guard let frame = session.currentFrame else {
+            presentDescription(calloutLanguage == .greek ? "Η κάμερα δεν είναι ακόμη έτοιμη." : "Camera is not ready yet.",
+                               meta: "Camera waiting")
+            return
+        }
+        contextAdvisor.serverURL = contextServerURL
+        isDescribing = true
+        lastDescription = calloutLanguage == .greek ? "Σκέφτομαι…" : "Thinking…"
+
+        // Follow-ups only make sense for a couple of minutes; after that every question starts fresh.
+        talkHistory.removeAll { Date().timeIntervalSince($0.at) > 120 }
+        let history = talkHistory.suffix(4).map { AskTurnPayload(question: $0.question, answer: $0.answer) }
+        let lang = calloutLanguage
+        let hazardsSnapshot = lastSeenHazards
+        contextAdvisor.ask(frame: frame, audioWAV: recording.data, hazards: hazardsSnapshot, language: lang,
+                           history: Array(history)) { [weak self] result in
+            guard let self = self else { return }
+            self.isDescribing = false
+            switch result {
+            case .success(let payload):
+                self.lastHeard = payload.understood ? payload.heard : ""
+                if payload.understood && !payload.heard.isEmpty {
+                    self.talkHistory.append((payload.heard, payload.answer, Date()))
+                }
+                if payload.understood { self.haptics.answerArrived() } else { self.haptics.problem() }
+                self.presentDescription(payload.answer, meta: "\(payload.latencyMs) ms · \(payload.model)")
+            case .failure(let error):
+                let busy = (error as NSError).code == 429
+                let prefix: String
+                if busy {
+                    prefix = lang == .greek ? "Το AI είναι απασχολημένο, ρώτα ξανά σε λίγο." : "The AI is busy, ask again in a moment."
+                } else {
+                    prefix = lang == .greek ? "Δεν μπορώ να απαντήσω χωρίς σύνδεση." : "I can't answer without a connection."
+                }
+                let lidar = self.offlineLidarDescription(hazards: hazardsSnapshot, language: lang)
+                    .replacingOccurrences(of: "Χωρίς σύνδεση με τον διακομιστή. ", with: "")
+                    .replacingOccurrences(of: "Χωρίς σύνδεση. ", with: "")
+                    .replacingOccurrences(of: "Server offline. ", with: "")
+                self.haptics.problem()
+                self.presentDescription("\(prefix) \(lidar)", meta: "Ask failed (\(error.localizedDescription))")
             }
         }
     }

@@ -31,7 +31,7 @@ Compass works **alongside the white cane**. It does not replace it.
 | **Closeness** = distance | The closer you get, the louder, brighter and faster it gets: drops repeat faster, and the hum swells faster and turns into quick taps within about 0.7 m, like a car's parking sensor |
 
 - **Silent by default.** Only what is in your path and getting closer, what is new, and drops. One hazard sound at a time, the most urgent: a drop wins, unless an object is less than 1 m away in your path and the drop is off to the side. Spoken warnings for steps and stairs play on top. Walls you walk past stay silent.
-- **On request.** A quick scan of everything around, mute, and *"τι είναι αυτό;"*. The AI says *what* something is. It never gives directions.
+- **On request.** A quick scan of everything around, mute, and **Ask Compass**: hold the button, ask out loud (*"Υπάρχει κάτι μπροστά μου;"*, *"Πού είναι η πόρτα;"*), let go, and the AI answers from the camera and the LiDAR. A quick tap still gives *"τι είναι αυτό;"*. The mic only listens while the button is held, so other people talking can't trigger it, and follow-up questions work for about 2 minutes. The AI says *what* is there and *where* (side and rough distance). It never says a path is safe and never gives a route. On Compass Glasses the same button sits on top of the right arm.
 - **Ears open.** Open-ear audio, so the user still hears traffic and voices.
 - **Offline safety.** Hazard sounds work without a connection. Only the AI needs one, and it can never silence stairs or a deep drop.
 
@@ -121,6 +121,7 @@ Lite and Glasses share the same code. Only the source of depth changes.
 | [`backend/`](backend/) | Python FastAPI vision server (Gemini): scene context, hazard checks, spoken descriptions |
 | [`prototype/sound-lab.html`](prototype/sound-lab.html) | **Sound Lab**: open it in a browser with earbuds to hear the sound language in 3D, take an eyes-closed test, tune the sounds and export them to Swift |
 | [`docs/`](docs/) | Diagrams |
+| [`video/`](video/) | The pitch demo film and the narrated try-out video with Νίκος Αποστολίδης |
 
 ### iOS app: main modules (`ios/Compass/`)
 
@@ -137,6 +138,7 @@ Lite and Glasses share the same code. Only the source of depth changes.
 | `ContextAdvisor.swift` · `SceneContext.swift` | Sends small frames and a LiDAR summary to the backend, and caches the AI's sound policy |
 | `HazardVerifier.swift` | The AI can downgrade a false step, but never stairs or deep drops |
 | `CalloutPlanner.swift` · `VoiceCalloutPlayer.swift` · `Audio/` | Short recorded step and stair callouts (Greek and English) and on-request "τι είναι αυτό;" answers |
+| `TalkButton.swift` · `VoiceQuestionRecorder.swift` | Ask Compass: hold to talk, release to send (VoiceOver: double-tap, or the two-finger magic tap anywhere), and the one audio-session setup shared by sounds and mic |
 | `ContentView.swift` · `CameraOverlayView.swift` | UI, live camera view and radar view for demos |
 
 ### Backend endpoints (`backend/server.py`)
@@ -147,6 +149,7 @@ Lite and Glasses share the same code. Only the source of depth changes.
 | `POST /context` | Camera frame + LiDAR hazards → sound policy |
 | `POST /verify` | Checks one step / curb / drop candidate on the frame |
 | `POST /describe` | "τι είναι αυτό;" → 1–2 spoken sentences (Greek or English) |
+| `POST /ask` | Push-to-talk: the recorded question (WAV) + one frame + LiDAR + the last turns → what it heard and a 1–2 sentence answer. `gemini-3.5-flash` (hears Greek far better than flash-lite), falling back to flash-lite on a rate limit |
 | `GET /recent` | Recent requests, for debugging during the demo |
 
 ---

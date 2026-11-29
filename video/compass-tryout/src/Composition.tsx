@@ -472,7 +472,7 @@ const CarSpotlight: React.FC = () => {
           name="Car label: where"
           style={{ fontSize: 40, fontWeight: 400, marginTop: 6 }}
         >
-          περίπου 3 μέτρα · κέντρο και λίγο αριστερά
+          περίπου 2 μέτρα · κέντρο και λίγο αριστερά
         </Interactive.Div>
       </Interactive.Div>
       <Audio

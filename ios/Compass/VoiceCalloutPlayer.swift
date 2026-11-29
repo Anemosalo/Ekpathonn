@@ -62,9 +62,7 @@ final class VoiceCalloutPlayer: NSObject, AVAudioPlayerDelegate, AVSpeechSynthes
             onFinished?()
             return
         }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-        try? session.setActive(true)
+        try? CompassAudioSession.activate()
 
         let utterance = AVSpeechUtterance(string: cleaned)
         utterance.voice = bestVoice(for: language)

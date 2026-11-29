@@ -10,9 +10,38 @@ The ΕΚΠΑthon demo video. **For the 3-minute pitch, play the 55-second cut** 
 | [STORYBOARD.md](STORYBOARD.md) | The four acts, shot by shot |
 | [GLASSES_BRIEF.md](GLASSES_BRIEF.md) | The brief for the exploded glasses animation (Act 2) |
 | [LOG.md](LOG.md) | How the Claude sessions talk to each other. **Read it, then append to it.** |
-| `hall/` | Act 1: the hall walk render (Blender) |
+| `hall/` | Act 1: the hall walk render (Blender): scripts and `compass_hall_short.mp4`, the cut used in the film. `hall/long/` holds the first, longer 27 s walk (`compass_hall.mp4`, with its own logo ending) and the scripts that made it. It isn't in the film. |
 | `glasses/` | Act 2: the glasses renders, source and `NOTES.md`, plus the iPhone bridge shot |
 | `act3/` | Act 3: the scripts that build the Nikos section: cuts, subtitles, hazard sounds and the live map |
+| `film/` | `assemble.py` joins the four acts into `compass_film.mp4` (dissolves, the iris into Act 3, the end card, the sound mix and loudness). Run `python3 assemble.py` in `film/`; it writes to `film/out/`. Act 3 isn't in the repo as a video (the Nikos footage stays private), so pass its render with `ACT3=/path/to/act3_live_map.mp4`. Needs ffmpeg and Python 3 with numpy, opencv-python and pillow. |
+| [compass-tryout.mp4](compass-tryout.mp4) | **The try-out video** (see below). 1080×1920 vertical, 42.3 s, about 59 MB |
+| `compass-tryout/` | The Remotion project that builds the try-out video and its wide version |
+| [compass-tryout-wide.mp4](compass-tryout-wide.mp4) | **The try-out video for the pitch screen** (see below). 1920×1080, 42.3 s, about 57 MB: the vertical film on the left, a 3D view of what Compass senses on the right |
+
+## Try-out video (`compass-tryout.mp4`)
+
+A short vertical video of Νίκος Αποστολίδης, who has total vision loss, testing Compass on campus (with his consent). It's narrated in Greek so blind viewers can follow it too.
+
+| Time | What |
+|---|---|
+| 0:00–0:06 | Intro card: who Nikos is, with narration |
+| 0:06–0:27 | The walk, with Greek captions of what is said |
+| 0:27–0:32 | Freeze on the car: "Παρκαρισμένο αυτοκίνητο, περίπου 3 μέτρα, κέντρο και λίγο αριστερά" |
+| 0:32–0:35 | The walk continues |
+| 0:35–0:39 | Freeze on open space: why Compass stays silent, typed on screen |
+| 0:39–0:42 | Outro: Compass logo and the slogan «Άκου το επόμενό σου βήμα.» |
+
+**How it's made:**
+- Captions were transcribed with Whisper and corrected by hand.
+- Every on-screen text is also spoken, by the ElevenLabs voice "Eleni" (Eleven v3), sped up to 1.3×. The original clips are in `compass-tryout/scripts/narration-src/`.
+- Nikos's voice was boosted and evened out (about −15 LUFS).
+- Fonts are Geologica, the slide font.
+
+**To change it:** in `compass-tryout/`, run `npm install`, then `npm run dev` to edit in Remotion Studio, then `npm run render` to export. Use `npm run render`, not `npx remotion render`: it works around OneDrive locking the files in `public/`.
+
+**Open points:**
+- The car is about 2 m away (measured from the freeze frame: wheel size, car height and the floor-tile perspective; the app is silent beyond 2.6 m). It was 3 m in the first version.
+- Someone should **listen** to the whole video on speakers. The loudness was measured, but not checked by ear.
 
 ## What's in the film
 
@@ -51,3 +80,28 @@ The right-hand map (Nikos, the phone's sensor cone, the car, wall, pillar, plant
 - A Greek speaker should check every subtitle in Act 3 against the audio.
 - Someone should **listen** to the whole film on speakers. The loudness was measured (−15 to −16 LUFS), but no one has listened to it yet.
 - The hazard sounds in Act 3 were added in the edit, using the app's own synth. The camera didn't record what Nikos heard in his earbud. A line in the last seconds of Act 3 says so.
+
+## Wide try-out video (`compass-tryout-wide.mp4`)
+
+The vertical try-out film at 1920×1080 for the pitch screen. The film sits on the left. On the right, a 3D model of each spot Nikos walks through follows the footage shot by shot, with a Greek HUD:
+
+- the phone's sensing field (5 m, 60°, 9 slices), the LiDAR returns, and the one hazard Compass plays, with its distance, direction and loudness
+- what Nikos says at that moment, and whether it agrees with the sensor
+
+**How it's made:** the Remotion composition `CompassTryOutWide` in `compass-tryout/src/wide/`:
+- `scenes.ts` holds the floor plans (ported from `act3/scenes.py`, then corrected against the footage), the clip-to-scene timing, the ray casting and the app's hazard grouping
+- `Scene3D.tsx` is the three.js scene
+- `Wide.tsx` is the layout and the HUD
+
+Render it with `npx remotion render CompassTryOutWide out/compass-tryout-wide.mp4 --gl=angle --public-dir=<local copy of public/>` (see `scripts/render.mjs` for the OneDrive workaround). Check stills with `node scripts/stills.mjs CompassTryOutWide <dir> <frames…>`.
+
+**Accuracy:**
+- The 3D is **reconstructed from the video**, not logged by the app; the screen says so. Positions are good to about ±0.5 m.
+- The sensor numbers (range, slices, the 2.6 m sound limit, the grouping in `HazardMapper.swift`, the loudness curve in `SoundConfig.swift`) come from the iOS code.
+- Each shot was checked frame by frame against the footage by a review pass. The car distance was measured at about 2 m: the wheel size, the car's height and the floor-tile perspective give 1.9–2.1 m from the phone. That's why the car label and Eleni's line now say **2 μέτρα** (take `8.mp3`; the old 3 m clip is `scripts/narration-src/car-description-3m-old.mp3`).
+- Today's `AttentionFilter` (walking corridor) would mute some hazards that Nikos clearly heard (the planter, the column), so the HUD plays the nearest hazard within 2.6 m, as the build he used evidently did.
+
+**Open points:**
+- `compass-tryout.mp4` (vertical) hasn't been re-rendered yet, so it still says 3 μέτρα. Run `npm run render` in `compass-tryout/` to update it.
+- `compass-tryout-wide.mp4` was patched: only the car freeze and the open-space shot were re-rendered and spliced in. The taillights added to the 3D car show only from 0:34. A full render makes the car the same in every shot.
+

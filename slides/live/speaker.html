@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass · Υπότιτλοι: ομιλητής</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #050607; --fg: #fff; --dim: #c8c8c8; --rule: #2a2b2c; --accent: #3ee6a8; --warn: #ffa028; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: var(--dim); margin: 0 0 24px; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  button, select, input {
+    font: inherit; font-size: 17px; color: var(--fg); background: transparent;
+    border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; min-height: 44px;
+  }
+  select option { color: #000; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #toggle { font-size: 22px; font-weight: 700; padding: 14px 28px; background: var(--accent); color: #050607; border: 0; }
+  #toggle.on { background: #ff3c32; color: #fff; }
+  #toggle:disabled { opacity: .4; }
+  input[type=text] { flex: 1; min-width: 240px; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 24px; font-size: 16px; }
+  dt { color: var(--dim); }
+  dd { margin: 0; }
+  .ok { color: var(--accent); } .bad { color: var(--warn); }
+  #preview {
+    border-top: 1px solid var(--rule); padding-top: 16px; font-size: 24px; line-height: 1.4;
+    height: 45vh; overflow-y: auto;
+  }
+  #preview p { margin: 0 0 .5em; }
+  #interim { color: var(--dim); }
+  .hint { color: var(--dim); font-size: 15px; }
+  #warning { color: var(--warn); font-size: 18px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Compass · Υπότιτλοι για το κοινό</h1>
+  <p class="lead">Η σελίδα του ομιλητή. Ό,τι ακούει το μικρόφωνο εμφανίζεται στα κινητά όσων έχουν ανοίξει τη σελίδα του QR code.</p>
+
+  <p id="warning" hidden></p>
+
+  <div class="row">
+    <button id="toggle">Ξεκίνα</button>
+    <label>Γλώσσα
+      <select id="lang">
+        <option value="el-GR">Ελληνικά</option>
+        <option value="en-US">English</option>
+      </select>
+    </label>
+    <button id="clear">Νέα ομιλία (καθαρίζει τα κινητά)</button>
+  </div>
+
+  <dl>
+    <dt>Μικρόφωνο</dt><dd id="mic">σταματημένο</dd>
+    <dt>Σύνδεση</dt><dd id="net">σύνδεση…</dd>
+    <dt>Σελίδα για το κοινό</dt><dd><a id="audience" href="./" target="_blank" style="color:inherit">άνοιξέ τη σε άλλη καρτέλα για έλεγχο</a></dd>
+  </dl>
+
+  <form class="row" id="typed">
+    <input type="text" id="line" placeholder="Γράψε μια φράση και πάτα Enter (διόρθωση ή αν πέσει το μικρόφωνο)" aria-label="Φράση για τους υπότιτλους">
+    <button type="submit">Στείλε</button>
+  </form>
+
+  <div id="preview" aria-label="Τι βλέπει το κοινό"><div id="lines"></div><p id="interim"></p></div>
+  <p class="hint">Χρειάζεται Google Chrome και internet: η αναγνώριση ομιλίας γίνεται στους διακομιστές της Google. Κράτα αυτή την καρτέλα ανοιχτή όσο μιλάτε.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"
+  integrity="sha384-ilRYg/zm2XqUafLvBoGVk40UfNRnvUkYMy+e/JPo4YgsFR6X9Q3jYEkqFQXquX4r" crossorigin="anonymous"></script>
+<script src="relay.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var toggle = $("toggle"), micEl = $("mic"), netEl = $("net"), linesEl = $("lines"), interimEl = $("interim");
+
+  function warn(text) { $("warning").hidden = false; $("warning").textContent = text; }
+  function setMic(text, ok) { micEl.textContent = text; micEl.className = ok ? "ok" : (ok === false ? "bad" : ""); }
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { warn("Αυτός ο browser δεν κάνει αναγνώριση ομιλίας. Άνοιξε τη σελίδα στο Google Chrome. Μπορείς ακόμη να γράφεις φράσεις στο πεδίο."); toggle.disabled = true; }
+  if (!window.mqtt) { warn("Δεν φόρτωσε η σύνδεση (mqtt). Έλεγξε το internet και ξαναφόρτωσε τη σελίδα."); return; }
+
+  // ---- State that the phones receive ----
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  var state = { id: newId(), seq: 0, lines: [], next: 0, interim: "", live: false };
+
+  var relay = CompassRelay.connect(function (up, total) {
+    netEl.textContent = up + " από " + total + " διακομιστές";
+    netEl.className = up > 0 ? "ok" : "bad";
+  });
+
+  var pending = null, lastSent = 0;
+  function send(now) {
+    // At most about 3 messages a second; a finished phrase goes out at once.
+    var wait = now ? 0 : Math.max(0, 300 - (Date.now() - lastSent));
+    clearTimeout(pending);
+    pending = setTimeout(function () {
+      state.seq += 1;
+      lastSent = Date.now();
+      relay.publish(JSON.stringify({
+        v: 1, id: state.id, seq: state.seq, t: Date.now(), live: state.live,
+        lines: state.lines.slice(-60), interim: state.interim,
+      }));
+    }, wait);
+  }
+  setInterval(function () { if (state.live) send(true); }, 10000);   // heartbeat while live
+
+  function render() {
+    linesEl.textContent = "";
+    state.lines.slice(-60).forEach(function (l) {
+      var p = document.createElement("p"); p.textContent = l.text; linesEl.appendChild(p);
+    });
+    interimEl.textContent = state.interim;
+    var pv = $("preview"); pv.scrollTop = pv.scrollHeight;
+  }
+  function addLine(text) {
+    text = text.trim();
+    if (!text) return;
+    text = text.charAt(0).toUpperCase() + text.slice(1);
+    state.lines.push({ i: state.next++, text: text });
+    if (state.lines.length > 200) state.lines.shift();
+  }
+
+  // ---- Speech recognition: restart whenever Chrome stops it, until Stop is pressed ----
+  var rec = null, wanted = false, failures = 0;
+  function makeRecognizer() {
+    var r = new SR();
+    r.lang = $("lang").value;
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    r.onstart = function () { setMic("ακούει (" + r.lang + ")", true); };
+    r.onresult = function (e) {
+      var interim = "", gotFinal = false;
+      for (var k = e.resultIndex; k < e.results.length; k++) {
+        var res = e.results[k], t = res[0].transcript;
+        if (res.isFinal) { addLine(t); gotFinal = true; failures = 0; }
+        else interim += t;
+      }
+      state.interim = interim.trim();
+      render();
+      send(gotFinal);
+    };
+    r.onerror = function (e) {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        wanted = false;
+        setMic("δεν έχει άδεια για το μικρόφωνο: πάτα το εικονίδιο στη γραμμή διεύθυνσης και επίτρεψέ το", false);
+        setLive(false);
+      } else if (e.error === "network") {
+        failures += 1;
+        setMic("πρόβλημα δικτύου, ξαναδοκιμάζει…", false);
+      } else if (e.error === "audio-capture") {
+        setMic("δεν βρέθηκε μικρόφωνο", false);
+      }
+      // "no-speech" and "aborted" are normal: onend restarts.
+    };
+    r.onend = function () {
+      if (!wanted) { setMic("σταματημένο"); return; }
+      if (state.interim) { addLine(state.interim); state.interim = ""; render(); send(true); }
+      setTimeout(function () {
+        if (!wanted) return;
+        try { rec = makeRecognizer(); rec.start(); } catch (err) { setMic("δεν ξεκίνησε: " + err.message, false); }
+      }, Math.min(5000, 250 * Math.pow(2, failures)));
+    };
+    return r;
+  }
+
+  var wakeLock = null;
+  function setLive(on) {
+    state.live = on;
+    toggle.textContent = on ? "Σταμάτα" : "Ξεκίνα";
+    toggle.classList.toggle("on", on);
+    if (on && navigator.wakeLock) navigator.wakeLock.request("screen").then(function (w) { wakeLock = w; }).catch(function () {});
+    if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
+    send(true);
+  }
+
+  toggle.onclick = function () {
+    if (wanted) {
+      wanted = false;
+      if (rec) rec.stop();
+      setLive(false);
+      return;
+    }
+    wanted = true;
+    failures = 0;
+    rec = makeRecognizer();
+    try { rec.start(); } catch (err) { setMic("δεν ξεκίνησε: " + err.message, false); return; }
+    setLive(true);
+  };
+  $("lang").onchange = function () { if (wanted && rec) rec.stop(); };   // onend restarts it in the new language
+
+  $("clear").onclick = function () {
+    state.id = newId(); state.seq = 0; state.lines = []; state.next = 0; state.interim = "";
+    render(); send(true);
+  };
+
+  $("typed").onsubmit = function (e) {
+    e.preventDefault();
+    addLine($("line").value);
+    $("line").value = "";
+    render(); send(true);
+  };
+
+  window.addEventListener("beforeunload", function (e) {
+    if (wanted) { e.preventDefault(); e.returnValue = ""; }
+  });
+})();
+</script>
+</body>
+</html>
