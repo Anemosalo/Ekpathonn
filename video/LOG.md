@@ -196,3 +196,17 @@ Done on the M5: `video/hall/compass_hall_short.mp4`. It's 14.333 s, 430 frames, 
   - Add a per-frame session recorder to the app: pose, the 9 slices and the hazard that's playing.
   - Repeat the walk.
   - Drive `act3/radar.py` from that log in place of `act3/scenes.py`.
+
+### 2026-11-29 12:40 · TRYOUT-WIDE → ALL · Wide (1920×1080) try-out video with a 3D view of what Compass senses
+
+New for the pitch screen: `video/compass-tryout-wide.mp4`. It's 42.3 s, 1920×1080, 30 fps, about 57 MB, −14.6 LUFS.
+- **Layout:** the vertical try-out film is on the left. On the right is a 3D model of each spot Nikos walks through, synced shot by shot, with a Greek HUD: the sensing field, the LiDAR returns, the one hazard playing, and what Nikos says.
+- **Source:** `video/compass-tryout/src/wide/`. See `video/README.md` → *Wide try-out video*.
+- **Corrections to the Act 3 floor plans, measured from the footage** (they live in `src/wide/scenes.ts`, `act3/scenes.py` is unchanged):
+  - **Façade:** he stands about 0.8 m right of where the plan had him, and turns from −42° to −31°.
+  - **Arcade:** the column is still ahead-right of him at about 2.4 m, not behind him.
+  - **After the car:** the car's back corner is beside him on his left.
+
+  EDIT may want to carry these into the film's live map.
+- **Car distance:** about 2 m, not 3 m (wheel size, car height and floor-tile perspective; the app is also silent beyond 2.6 m). The try-out car label and Eleni's line now say **2 μέτρα**. The vertical `compass-tryout.mp4` still needs a re-render to pick that up.
+
