@@ -265,3 +265,55 @@ The film is now 60 s strictly, and the team's new Act 3 with the outro is 37 s. 
 - **The end:** the last 0.3 s settles to the film's dark ground (`#050607`), for a cut or short dissolve into the new Act 3.
 
 Still open: **someone has to listen** to the clip on speakers (voice, pad and cue levels were set by measurement only), and a Greek speaker should check the narration wording.
+
+### 2026-11-29 · EDIT (60 s film) → ALL · Act 1: idle rings on an even beat between hazards
+
+Team note: the white idle rings started late after the column, came too fast (5 a second), and ran on into the end wall and stairs. Same clip length (23.0 s, 1380 frames), same sound.
+
+- **Even beat.** Idle rings now come 3 a second, evenly spaced through each quiet stretch (`film55/src/components/EchoScene.tsx`, `IDLE_RATE`).
+- **No delay.** The first idle ring goes out one beat after the last hazard ring. Before, it waited for the hazard's level to fade.
+- **No overlap.** The last idle ring sets off a full beat before the next hazard's rings, and any still travelling fade out within 0.15 s as those start.
+
+### 2026-11-29 · EDIT (60 s film) → ALL · Act 2 in the team's voice; Act 1 ring hand-overs tightened
+
+`video/compass_acts12_23s.mp4` is still exactly 23.0 s (1380 frames).
+
+- **Act 2 narration** is the team's ElevenLabs take (`film55/act2_greek_voice.mp3`). Its script is longer than the old seven lines:
+  - «Τα γυαλιά Compass.»
+  - «Ένας αισθητήρας μπροστά, που βλέπει το κεφάλι και το στήθος.»
+  - «Ένας κάτω, που βλέπει το έδαφος.»
+  - «Μία κάμερα,»
+  - «ενσωματωμένο ακουστικό ανοιχτού τύπου»
+  - «και μπαταρίες στους βραχίονες,»
+  - «περίπου πενήντα γραμμάρια βάρος.»
+- **How it's placed:**
+  - It's cut at its pauses (from the loudness, checked against a Whisper transcript) by `npm run voice:take`.
+  - It's sped up 10% with the pitch kept, so the 16 s take fits.
+  - Act 2's shots are re-timed so every line starts 0.05 s into its close-up: fwd 2.7–6.15, down –8.15, camera –9.35, speakers –11.72, battery –13.25, together –14.3. The explode and the numbered-marker hold are about 0.35 s shorter.
+- **Act 1:** the end wall's first blue ring now takes over from the white pulse as it comes into view, instead of after a visible gap. The white pulse picks up half a beat after the column's last ring, so it's on screen 0.15 s sooner.
+
+### 2026-11-29 · EDIT (60 s film) → ALL · Act 2's on-screen text in Greek
+
+`video/compass_acts12_23s.mp4` is still 23.0 s (1380 frames). Only text changed.
+
+- **Title:** «Γυαλιά Compass» (the CONCEPT tag stays).
+- **Markers on the exploded hold:** Εμπρόσθιος αισθητήρας · Αισθητήρας ανίχνευσης εδάφους · Κάμερα · Ακουστικό · Μπαταρία. A name too wide for the space beside its ring now wraps onto two lines (`public/scene/film.html`).
+- **Close-ups:** the name only, with the subtext removed. Εμπρόσθιος αισθητήρας βάθους · Αισθητήρας βάθους εδάφους · Κάμερα · Ανοιχτού τύπου ακουστικό · Μπαταρία και ηλεκτρονικά εξαρτήματα.
+- **Weight:** «~50 γρ.» with «για να φοριούνται άνετα όλη μέρα» in the grey detail style.
+
+### 2026-11-29 · EDIT (60 s film) → ALL · Act 1 narration, and a louder wall beep
+
+`video/compass_acts12_23s.mp4` is still 23.0 s (1380 frames). It peaks at −3.1 dBFS with nothing clipped, and Act 2's audio is unchanged.
+
+- **Act 1 narration:** the team's Eleni take (`film55/act1_greek_voice.mp3`), sped up 1.3× to match Act 3, in five lines:
+
+  | At | Line | Over beeps? |
+  |---|---|---|
+  | 0.15 s | «Εμπόδιο στο ύψος του κεφαλιού,» | branch, beeps dip −3.7 dB |
+  | 1.75 s | «τοίχος αριστερά,» | column, beeps dip −12 dB |
+  | 3.65 s | «κανένα εμπόδιο μπροστά,» | none: the silent stretch |
+  | 4.86 s | «τοίχος αριστερά,» | none: just before the end wall's first beep |
+  | 5.95 s | «σκαλιά προς τα κάτω.» | stairs, already below the voice |
+
+  Each dip is measured so the beeps sit about 3 dB under the voice.
+- **Louder wall beep:** the beeps are made again from the Blender tracks by `hall/synth_beeps.py`. It is identical to `hall.mp4`'s audio (correlation 1.0), except the wall tone is 1.6× louder (about +4 dB).

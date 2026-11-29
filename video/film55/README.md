@@ -58,9 +58,14 @@ Rendering needs the internet once per render (the scene loads three.js 0.160 fro
 Every sound is placed from the same times as the picture, in `Act2.tsx`.
 
 - **Bed and cues:** `npm run sound` (`scripts/make-sfx.mjs`) synthesizes them into `public/sfx/`: a soft pad (D major with an added ninth), one bell per part a step up the scale each time, a tick as each marker lands, air on the explode and on the way back, and a click as the parts seat. No samples, nothing to license.
-- **Narration:** `npm run voice` (`scripts/narrate.mjs`) makes one file per line of `src/narration.json` into `public/vo/`. Each line has `at`, its start in seconds from the start of Act 2; the script says if a line runs into the next one.
-  - **Today's voice is a placeholder:** the Greek voice built into macOS (`say -v Melina`).
-  - **To switch to ElevenLabs:** put `ELEVENLABS_API_KEY=...` and `ELEVENLABS_VOICE_ID=...` in `film55/.env` (git-ignored), run `npm run voice`, then render. Optional: `ELEVENLABS_MODEL` (default `eleven_multilingual_v2`). Nothing else changes: the files keep their names. This path has not been run yet (no key here).
+- **Act 1 narration** (Greek, the same voice): one take, `act1_greek_voice.mp3`, cut by `npm run voice:take` into five lines (`src/narration-act1.json`), at 1.3×, the team's Act 3 pace. Each line names a hazard where the beeps leave room. Where a line has to sit on the beeps, they dip by that line's `duck` (dB), measured so the beeps sit about 3 dB under the voice, never more than 12 dB down.
+- **Act 1 beeps** come from `public/sfx/hall_beeps.wav`: `hall.mp4`'s own beeps made again by `../hall/synth_beeps.py`, with the wall tone 1.6× louder (130 Hz is easy to lose on small speakers).
+- **Narration: the team's ElevenLabs voice.** It comes from one recorded take, `act2_greek_voice.mp3`, cut into seven lines by `npm run voice:take` (`scripts/cut-voice.mjs`), into `public/vo/`.
+  - Each line in `src/narration.json` has `take`, its [from, to] in the mp3. The cuts are in the pauses, found from the take's loudness and checked against a Whisper transcript.
+  - Each line also has `at`, its start in seconds from the start of Act 2, 0.05 s into its shot. The shots in `SHOTS` (`src/scenes/Act2.tsx`) follow the voice.
+  - Every line is sped up 10% with its pitch kept (ffmpeg `atempo`), so the 16 s take fits Act 2's 15.6 s. The script says if a line runs past its shot.
+  - **A new take:** replace the mp3, re-cut the `take` times in `src/narration.json`, and run `npm run voice:take`.
+  - **Per line from ElevenLabs instead:** put `ELEVENLABS_API_KEY=...` and `ELEVENLABS_VOICE_ID=...` in `film55/.env` (git-ignored) and run `npm run voice` (`scripts/narrate.mjs`). Without them it falls back to macOS's Greek voice (`say -v Melina`). The files keep their names.
   - If a line comes out too long, shorten its text or move the `at` times; the shots are in `SHOTS` in `Act2.tsx`.
 - **Levels:** `VOL` in `Act2.tsx`. The 23 s clip measures −15.0 LUFS, true peak −1.4 dB.
 
@@ -90,7 +95,7 @@ Edit points live in `src/timeline.ts` (Act 1, the end card), `src/scenes/Act1.ts
 npm i
 npm run media    # link the source clips into public/
 npm run sound    # only after changing scripts/make-sfx.mjs
-npm run voice    # only after changing src/narration.json or the voice
+npm run voice:take   # after changing the take or its cut times (npm run voice: per-line ElevenLabs or macOS)
 npm run dev      # Remotion Studio preview
 npx remotion render Acts12 ../compass_acts12_23s.mp4 --crf=19     # Acts 1 + 2, 23.0 s
 npx remotion render Compass55 ../compass_film_55s.mp4 --crf=19    # with the old Act 3

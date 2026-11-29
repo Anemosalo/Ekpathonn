@@ -25,37 +25,39 @@ import { ACT2_DUR } from "../timeline";
 
 // Shot boundaries, in seconds from the start of Act 2. Each close-up lasts as long as its
 // narration line (src/narration.json: `at` is a breath after the shot starts, `until` is
-// where the shot ends; `npm run voice` says when a line runs past it).
+// where the shot ends; `npm run voice:take` says when a line runs past it).
+// The close-ups follow the recorded voice (act2_greek_voice.mp3, cut by `npm run voice:take`):
+// each line starts 0.05 s into its shot.
 export const SHOTS = {
   hero: [0, 1.0],
-  explode: [1.0, 2.5],
-  hold: [2.5, 3.2],
-  fwd: [3.2, 5.6],
-  down: [5.6, 8.3],
-  cam: [8.3, 10.3],
-  arm: [10.3, 13.6], // speakers, then battery and electronics, in one held view
-  armSwitch: 12.2, // inside the arm shot: focus moves from the speakers to the electronics
-  together: [13.6, 14.6],
-  end: [14.6, ACT2_DUR],
+  explode: [1.0, 2.3],
+  hold: [2.3, 2.7],
+  fwd: [2.7, 6.15],
+  down: [6.15, 8.15],
+  cam: [8.15, 9.35],
+  arm: [9.35, 13.25], // speakers, then battery and electronics, in one held view
+  armSwitch: 11.72, // inside the arm shot: focus moves from the speakers to the electronics
+  together: [13.25, 14.3],
+  end: [14.3, ACT2_DUR],
 } as const;
 const SETTLE = 0.3; // the last moment: everything settles to the dark ground
 
 // The five parts: when each one's close-up starts and ends. Its cue sounds at `from`;
 // its callout, leader line and narration follow a breath later.
-type Part = { n: number; key: string; from: number; to: number; name: string; does: string; color: string; side?: "right" };
+type Part = { n: number; key: string; from: number; to: number; name: string; color: string; side?: "right" };
 export const PARTS: Part[] = [
-  { n: 1, key: "fwd", from: SHOTS.fwd[0], to: SHOTS.fwd[1], name: "Forward depth sensor", does: "Sees chest and head height, where the cane can’t reach", color: C.wall },
-  { n: 2, key: "down", from: SHOTS.down[0], to: SHOTS.down[1], name: "Downward depth sensor", does: "Finds steps, curbs and drops ahead of your feet", color: C.drop, side: "right" },
-  { n: 3, key: "cam", from: SHOTS.cam[0], to: SHOTS.cam[1], name: "Camera", does: "Used only when you ask the AI what something is", color: C.ink },
-  { n: 4, key: "spk", from: SHOTS.arm[0], to: SHOTS.armSwitch, name: "Open-ear speakers", does: "Each warning plays from the hazard’s direction. Ears stay open.", color: C.wall },
-  { n: 5, key: "bat", from: SHOTS.armSwitch, to: SHOTS.arm[1], name: "Battery and electronics", does: "In the arms, off the nose", color: C.ink },
+  { n: 1, key: "fwd", from: SHOTS.fwd[0], to: SHOTS.fwd[1], name: "Εμπρόσθιος αισθητήρας βάθους", color: C.wall },
+  { n: 2, key: "down", from: SHOTS.down[0], to: SHOTS.down[1], name: "Αισθητήρας βάθους εδάφους", color: C.drop, side: "right" },
+  { n: 3, key: "cam", from: SHOTS.cam[0], to: SHOTS.cam[1], name: "Κάμερα", color: C.ink },
+  { n: 4, key: "spk", from: SHOTS.arm[0], to: SHOTS.armSwitch, name: "Ανοιχτού τύπου ακουστικό", color: C.wall },
+  { n: 5, key: "bat", from: SHOTS.armSwitch, to: SHOTS.arm[1], name: "Μπαταρία και ηλεκτρονικά εξαρτήματα", color: C.ink },
 ];
 const BREATH = 0.1; // the callout comes in this long after the part's cue
 const calloutOf = (p: Part) => [p.from + BREATH, p.to - 0.1] as const;
 
 // Exploded-hold markers: the same five parts, drawn on one after another.
-const MARK_NAMES = ["Forward sensor", "Downward sensor", "Camera", "Speakers", "Battery"];
-export const MARKS_AT = { first: 2.05, step: 0.13, draw: 0.5, out: [3.1, 3.35] } as const;
+const MARK_NAMES = ["Εμπρόσθιος αισθητήρας", "Αισθητήρας ανίχνευσης εδάφους", "Κάμερα", "Ακουστικό", "Μπαταρία"];
+export const MARKS_AT = { first: 1.7, step: 0.1, draw: 0.5, out: [2.7, 2.95] } as const;
 // when each marker's numbered ring lands (its tick sounds here)
 const markLands = (i: number) => MARKS_AT.first + i * MARKS_AT.step + MARKS_AT.draw * 0.75;
 
@@ -237,21 +239,21 @@ export const Act2: React.FC = () => {
       <Glasses />
 
       <Sequence name="Caption · hero" from={f(hero.from)} durationInFrames={f(hero.to) - f(hero.from)}>
-        <Caption text="Compass Glasses" tag="concept" size={40} durationSec={hero.to - hero.from} />
+        <Caption text="Γυαλιά Compass" tag="concept" size={40} durationSec={hero.to - hero.from} />
       </Sequence>
       {PARTS.map((p) => {
         const [a, b] = calloutOf(p);
         return (
           <Sequence key={p.key} name={`Callout ${p.n} · ${p.name}`} from={f(a)} durationInFrames={f(b) - f(a)}>
-            <PartCallout n={p.n} of={PARTS.length} name={p.name} does={p.does} color={p.color} side={p.side} durationSec={b - a} />
+            <PartCallout n={p.n} of={PARTS.length} name={p.name} color={p.color} side={p.side} durationSec={b - a} />
           </Sequence>
         );
       })}
       <Sequence name="Caption · weight" from={f(weight.from)} durationInFrames={f(weight.to) - f(weight.from)}>
-        <Caption text="Target ~50 g" detail="worn all day" tag="concept" size={40} durationSec={weight.to - weight.from} />
+        <Caption text="~50 γρ." detail="για να φοριούνται άνετα όλη μέρα" tag="concept" size={40} durationSec={weight.to - weight.from} />
       </Sequence>
 
-      {/* Sound: made by `npm run sound` (scripts/make-sfx.mjs) and `npm run voice` (scripts/narrate.mjs) */}
+      {/* Sound: made by `npm run sound` (scripts/make-sfx.mjs) and `npm run voice:take` (scripts/cut-voice.mjs) */}
       <Audio name="Pad" src={staticFile("sfx/pad.wav")} volume={VOL.pad} />
       <Sequence name="Whoosh · explode" from={f(SHOTS.explode[0])}>
         <Audio src={staticFile("sfx/whoosh_out.wav")} volume={VOL.whoosh} />

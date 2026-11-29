@@ -7,8 +7,9 @@ import { C } from "../theme";
 // Act 1's sound pane ("what they hear"), drawn live by public/echo/echo.html one exact
 // frame per video frame. Everything it shows comes from the same tracks that made the
 // hall render's beeps (src/hall/track.ts), so it lands on the sound:
-// - while nothing is detected, a white ring spreads out across the floor from him five times
-//   a second, silent;
+// - while nothing is detected, a white ring spreads out across the floor from him three times
+//   a second, silent, on an even beat that picks up half a beat after the last hazard ring
+//   and gives way as the next hazard's first ring comes into view;
 // - while a hazard plays, the rings take its colour instead and come one per beep, timed
 //   to reach the hazard exactly when the beep sounds (so faster as he gets closer);
 // - a hazard shows only while it plays, and flashes with each of its beeps.
@@ -38,15 +39,18 @@ const smooth = (a: number, b: number, x: number) => {
 // How visible a hazard is at a given play level (0..1).
 const presence = (level: number) => smooth(0.02, 0.3, level) * (0.7 + 0.3 * Math.min(1, level));
 
-// One ring: a hazard's beep (k >= 0), or the idle white pulse (k = -1).
-type Ping = { k: number; start: number; reach: number; level: number; az: number };
+// One ring: a hazard's beep (k >= 0), or the idle white pulse (k = -1). An idle ring has an
+// `end`: the frame the next hazard's rings take over, when it fades out fast.
+type Ping = { k: number; start: number; reach: number; level: number; az: number; end: number };
 
-const IDLE_RATE = 5; // idle rings per second: clearly one after another ("boom, boom, boom")
+const IDLE_RATE = 3; // idle rings per second, evenly spaced through every quiet stretch
 const IDLE_STRENGTH = 0.7;
 const IDLE_COLOR = "#E9EEF6";
+// Hazard rings less than this far apart (render frames) belong to one batch: the beeps of
+// one or more hazards playing together. Idle rings run only between batches.
+const BATCH_GAP = 0.8 * FPS;
 
 const computePings = (): Ping[] => {
-  const T = tracks();
   // Rings spread out from where he is (they travel with him, like the sound from his ears),
   // so a beep's ring sets off dist / speed before the beep and reaches the hazard on it.
   const out: Ping[] = beeps().map((b) => ({
@@ -55,15 +59,27 @@ const computePings = (): Ping[] => {
     reach: b.dist,
     level: b.level,
     az: b.azim,
+    end: Infinity,
   }));
-  // The idle pulse fills every quiet stretch, one white ring after another, right up to the
-  // moment a hazard is heard: an idle ring is dropped only while a hazard is audible.
+  // A ring is out of sight for its first ~2 m (the camera sees the floor from about 2 m
+  // ahead), so hand-overs are timed to when rings come into view, not when they set off.
   const period = FPS / IDLE_RATE;
-  const audible = (fr: number) =>
-    T.level.some((lv, k) => lv[fr] > 0.06 && Number.isFinite(T.dist[k][fr]));
-  for (let t = 0; t < NF; t += period) {
-    if (audible(Math.min(NF - 1, Math.round(t)))) continue;
-    out.push({ k: -1, start: t, reach: Infinity, level: 0, az: 0 });
+  const inView = (2 / RING_SPEED) * FPS;
+  // Quiet stretches: from half a beat after a batch's last ring to the next batch's first.
+  const starts = out.map((p) => p.start).sort((a, b) => a - b);
+  const quiet: [number, number][] = [];
+  let from = 0;
+  starts.forEach((s, i) => {
+    if (s - from >= period * 0.5) quiet.push([from, s]);
+    if (i === starts.length - 1 || starts[i + 1] - s > BATCH_GAP) from = s + period * 0.5;
+    else from = Infinity;
+  });
+  if (from < NF) quiet.push([from, NF]);
+  // Idle rings on an even beat through each stretch, so the white pulse picks up straight
+  // after the hazard's last ring and keeps going until the next hazard's first ring comes
+  // into view; then the white rings still travelling give way.
+  for (const [a, b] of quiet) {
+    for (let t = a; t <= b - period * 0.5; t += period) out.push({ k: -1, start: t, reach: Infinity, level: 0, az: 0, end: b + inView });
   }
   return out;
 };
@@ -84,18 +100,20 @@ const echoState = (f: number): EchoState => {
     if (p > 0.002) haz.push([k, p, at(T.pulse[k], f)]);
   });
   const rings: EchoState["rings"] = [];
-  const add = (start: number, reach: number, strength: number, color: string, az: number, focus: number) => {
-    if (f < start) return;
+  const add = (start: number, reach: number, strength: number, color: string, az: number, focus: number, end = Infinity) => {
+    if (f < start || f >= end + 0.15 * FPS) return;
     const r = ((f - start) / FPS) * RING_SPEED;
     if (r > RANGE + 0.3) return;
     const afterHit = r <= reach ? 1 : Math.max(0, 1 - (r - reach) / 1.4);
     // full strength out to the sensor's range edge (5 m), where it dies away
-    const a = strength * smooth(0.1, 0.7, r) * (1 - smooth(RANGE - 0.5, RANGE + 0.25, r)) * afterHit;
-    if (a < 0.003) return;
+    // an idle ring gives way within 0.15 s once the hazard rings take over
+    const giveWay = Number.isFinite(end) ? 1 - smooth(end, end + 0.15 * FPS, f) : 1;
+    const a = strength * smooth(0.1, 0.7, r) * (1 - smooth(RANGE - 0.5, RANGE + 0.25, r)) * afterHit * giveWay;
+    if (!(a >= 0.003)) return; // also drops NaN, which would black out the whole pane through the bloom
     rings.push({ c: [at(px, f), at(py, f)], r, a, yaw: atAngle(yaw, f), az, focus, color });
   };
   for (const p of pings()) {
-    if (p.k < 0) add(p.start, Infinity, IDLE_STRENGTH, IDLE_COLOR, 0, 0);
+    if (p.k < 0) add(p.start, Infinity, IDLE_STRENGTH, IDLE_COLOR, 0, 0, p.end);
     else add(p.start, p.reach, 0.45 + 0.55 * presence(p.level), COLORS[HAZARDS[p.k].cat], p.az, 1);
   }
   rings.sort((p, q) => q.a - p.a);

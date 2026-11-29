@@ -3,7 +3,7 @@ import { Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { C, FONT } from "../theme";
 
 // A part's callout in a close-up: its place in the run ("01 / 05", matching the number on
-// the exploded hold), its name, and one short line about what it does for the user.
+// the exploded hold) and its name.
 // It hangs under a rule that the 3D scene draws as the end of the part's leader line
 // (public/scene/film.html), at y = CALLOUT.rule, from the frame's side margin inwards.
 // Lives inside a <Sequence>: frame 0 is when it appears.
@@ -13,11 +13,10 @@ export const PartCallout: React.FC<{
   n: number;
   of: number;
   name: string;
-  does: string;
   durationSec: number;
   color?: string;
   side?: "left" | "right"; // right when the part's effect fills the lower left
-}> = ({ n, of, name, does, durationSec, color = C.ink, side = "left" }) => {
+}> = ({ n, of, name, durationSec, color = C.ink, side = "left" }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const end = durationSec * fps;
@@ -42,7 +41,6 @@ export const PartCallout: React.FC<{
         {two(n)} <span style={{ color: C.mute }}>/ {two(of)}</span>
       </div>
       <div style={{ fontSize: 44, fontWeight: 600, letterSpacing: "-0.02em", lineHeight: 1.1, marginTop: 8 }}>{name}</div>
-      <div style={{ fontSize: 25, color: "#AEB6C4", marginTop: 8, lineHeight: 1.3 }}>{does}</div>
     </div>
   );
 };

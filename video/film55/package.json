@@ -29,7 +29,8 @@
     "lint": "eslint src && tsc",
     "media": "node scripts/link-media.mjs",
     "sound": "node scripts/make-sfx.mjs",
-    "voice": "node --env-file-if-exists=.env scripts/narrate.mjs"
+    "voice": "node --env-file-if-exists=.env scripts/narrate.mjs",
+    "voice:take": "node scripts/cut-voice.mjs"
   },
   "allowScripts": {
     "esbuild": false

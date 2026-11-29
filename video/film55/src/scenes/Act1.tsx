@@ -1,6 +1,8 @@
 import React from "react";
-import { AbsoluteFill, Audio, Easing, Freeze, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Easing, Freeze, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { EchoScene } from "../components/EchoScene";
+import NARRATION from "../narration-act1.json";
+import DURATIONS from "../../public/vo/durations.json";
 import { C } from "../theme";
 import { HALL } from "../timeline";
 
@@ -146,6 +148,21 @@ const Labels: React.FC<{ p: number; slide: number }> = ({ p, slide }) => {
   );
 };
 
+// The narration (src/narration-act1.json, cut by `npm run voice:take`): one short line per
+// hazard, said where the beeps leave room. Where a line has to sit on the beeps, they dip
+// while it plays (60 ms in, 200 ms back) by its `duck` (dB): measured so the beeps sit about
+// 3 dB under the voice, never more than 12 dB down, so both are heard.
+const VOICE = 1.3; // +2.3 dB: the lines peak at -3 dBFS before this
+const VOICED = NARRATION.map((l) => ({ a: l.at, b: l.at + (DURATIONS as Record<string, number>)[l.id], g: Math.pow(10, l.duck / 20) }));
+const duckAt = (t: number) => {
+  let gain = 1;
+  for (const { a, b, g } of VOICED) {
+    const w = Math.min(interpolate(t, [a - 0.06, a], [0, 1], clamp), interpolate(t, [b, b + 0.2], [1, 0], clamp));
+    gain = Math.min(gain, 1 - (1 - g) * w);
+  }
+  return gain;
+};
+
 export const Act1: React.FC<{ dur: number }> = ({ dur }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -211,11 +228,18 @@ export const Act1: React.FC<{ dur: number }> = ({ dur }) => {
           }}
         />
       ) : null}
+      {/* The beeps: hall.mp4's own, made again with the wall tone louder (../../hall/synth_beeps.py).
+          They dip under each spoken line and come straight back. */}
       <Audio
-        src={staticFile("hall.mp4")}
+        src={staticFile("sfx/hall_beeps.wav")}
         trimBefore={Math.round(HALL.srcIn * fps)}
-        volume={(f) => interpolate(f, [0, 0.2 * fps, fadeFrom, fadeTo], [0, 1, 1, 0], clamp)}
+        volume={(f) => interpolate(f, [0, 0.2 * fps, fadeFrom, fadeTo], [0, 1, 1, 0], clamp) * duckAt(f / fps)}
       />
+      {NARRATION.map((line) => (
+        <Sequence key={line.id} name={`Voice · ${line.id}`} from={Math.round(line.at * fps)}>
+          <Audio src={staticFile(`vo/${line.id}.wav`)} volume={VOICE} />
+        </Sequence>
+      ))}
     </AbsoluteFill>
   );
 };

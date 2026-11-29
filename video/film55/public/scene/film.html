@@ -130,7 +130,7 @@
     // ring and the part's name. The rings sit in two columns, evenly spaced, so every
     // leader ends level and they all line up.
     // marks: { alpha, items: [[part, n, name, draw 0..1]] }
-    const COLS = [330, 1590], ROW_GAP = 76, RING = 17;
+    const COLS = [330, 1590], ROW_GAP = 76, RING = 17, LABEL_MARGIN = 60;
     function drawMarks(marks) {
       if (!marks || marks.alpha <= 0.001) return;
       const rows = [[], []];
@@ -167,7 +167,21 @@
           ctx.fillText(String(m.n), cx, m.ty + 1);
           ctx.fillStyle = `rgba(${INK},0.78)`;
           ctx.font = `500 21px ${FONT}`; ctx.textAlign = side === 0 ? 'right' : 'left';
-          ctx.fillText(m.name, cx - inward * (RING + 14), m.ty + 1);
+          // A name too wide for the room between its ring and the frame edge goes on two
+          // lines, split at the space nearest the middle, centred on the ring.
+          const lx = cx - inward * (RING + 14);
+          const room = side === 0 ? lx - LABEL_MARGIN : W - LABEL_MARGIN - lx;
+          const lines = [m.name];
+          if (ctx.measureText(m.name).width > room && m.name.includes(' ')) {
+            const words = m.name.split(' ');
+            let best = 1, bestDiff = Infinity;
+            for (let k = 1; k < words.length; k++) {
+              const d = Math.abs(ctx.measureText(words.slice(0, k).join(' ')).width - ctx.measureText(words.slice(k).join(' ')).width);
+              if (d < bestDiff) { bestDiff = d; best = k; }
+            }
+            lines.splice(0, 1, words.slice(0, best).join(' '), words.slice(best).join(' '));
+          }
+          lines.forEach((l, j) => ctx.fillText(l, lx, m.ty + 1 + (j - (lines.length - 1) / 2) * 25));
         }
       });
       ctx.restore();
