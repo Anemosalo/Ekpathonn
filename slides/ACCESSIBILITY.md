@@ -14,7 +14,7 @@ The goal: **anyone in the room can follow the pitch**, including deaf and hard-o
   - Turn on **Always Use Subtitles**.
   - Test it with the venue's microphone, and check that Greek is available on the laptop we present from.
 - [ ] **A QR code for live transcription on phones.** Put a QR code on the **title slide** and keep a small copy in a corner of every slide. It should open a live transcript of what we say, which also lets people read in their own language.
-  - One way: the Microsoft Translator app's **conversation** mode, which gives a join code and a QR code. The presenter's phone listens, and the audience reads along.
+  - We built our own: [`slides/live/`](live/README.md). A teammate's Chrome listens and the audience reads along on the page the QR code opens. (The Microsoft Translator app's conversation mode was the first idea, but it doesn't handle Greek reliably.)
   - Test it before the pitch. Write down which service we used and the exact steps here.
 - [ ] **A QR code for the written script, as a fallback.** If the live service or the Wi-Fi fails, people can still read what we say. Put the full spoken script (Greek, plus an English version) in `slides/TRANSCRIPT.md`, and link it with a second QR code.
   - The script is the speaker notes. Today only 5 of the 9 slides have them, so fill in the rest.
